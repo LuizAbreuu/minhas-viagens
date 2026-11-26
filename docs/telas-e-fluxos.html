@@ -1,0 +1,750 @@
+<title>Telas e Fluxos do App de Viagens</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: coluna de leitura (máx. 1120px) com navegação fixa; mapa em colunas por aba, fluxos em passos numerados, wireframes numa grade de celulares */
+:root{
+  --bg:#F3F5F8; --surface:#FFFFFF; --ink:#18202C; --muted:#586374; --line:#D6DCE5;
+  --accent:#1E5BB8; --board:#F2B705; --board-ink:#1A1A12;
+  --f1:#1E5BB8; --f1-bg:#E3ECFA; --f2:#13805A; --f2-bg:#DFF3EA; --f3:#8447BF; --f3-bg:#EFE5FA; --f4:#6E7888; --f4-bg:#E9ECF0;
+  --wf-bg:#FFFFFF; --wf-ink:#29303B; --wf-mute:#868F9D; --wf-fill:#E8ECF1; --wf-line:#C8CFD9; --wf-frame:#1C222B; --wf-dim:rgba(20,26,34,.45);
+  --display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body:"IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0E131A; --surface:#161D26; --ink:#E4E9F0; --muted:#9AA5B5; --line:#2A3340;
+  --accent:#86ADF2; --board:#F2B705; --board-ink:#1A1A12;
+  --f1:#86ADF2; --f1-bg:#1A2A44; --f2:#5FC99C; --f2-bg:#123426; --f3:#C49CEC; --f3-bg:#2C1F3E; --f4:#9EA8B6; --f4-bg:#232A33;
+  --wf-bg:#1A212B; --wf-ink:#DCE2EA; --wf-mute:#8691A1; --wf-fill:#27303C; --wf-line:#3A4554; --wf-frame:#05080C; --wf-dim:rgba(0,0,0,.55);
+  color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#0E131A; --surface:#161D26; --ink:#E4E9F0; --muted:#9AA5B5; --line:#2A3340;
+  --accent:#86ADF2; --board:#F2B705; --board-ink:#1A1A12;
+  --f1:#86ADF2; --f1-bg:#1A2A44; --f2:#5FC99C; --f2-bg:#123426; --f3:#C49CEC; --f3-bg:#2C1F3E; --f4:#9EA8B6; --f4-bg:#232A33;
+  --wf-bg:#1A212B; --wf-ink:#DCE2EA; --wf-mute:#8691A1; --wf-fill:#27303C; --wf-line:#3A4554; --wf-frame:#05080C; --wf-dim:rgba(0,0,0,.55);
+  color-scheme:dark }
+
+*{box-sizing:border-box}
+body{background:var(--bg); color:var(--ink); font-family:var(--body); font-size:15px; line-height:1.55}
+body::before{content:""; position:fixed; inset:0 0 auto; height:env(safe-area-inset-top,0px); z-index:10; background:var(--bg)}
+.gut{max-width:1120px; margin:0 auto; padding-left:max(16px, env(safe-area-inset-left,0px)); padding-right:max(16px, env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--display); text-wrap:balance; margin:0; line-height:1.15}
+h1{font-size:clamp(2rem,5vw,3rem); font-weight:700; letter-spacing:-.02em}
+h2{font-size:1.75rem; font-weight:700; letter-spacing:-.01em}
+h3{font-size:1.15rem; font-weight:600}
+p{margin:0}
+a{color:var(--accent)}
+a:focus-visible, button:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+.eyebrow{font-family:var(--mono); font-size:.75rem; letter-spacing:.08em; text-transform:uppercase; color:var(--muted)}
+.lede{max-width:62ch; color:var(--muted); font-size:1.05rem}
+
+/* cabeçalho em forma de bilhete */
+header.top{padding-block:40px 28px}
+.ticket{display:grid; grid-template-columns:1fr auto; background:var(--surface); border:1px solid var(--line); border-radius:14px; overflow:hidden}
+.ticket-main{padding:28px; display:flex; flex-direction:column; gap:14px; min-width:0}
+.ticket-stub{border-left:2px dashed var(--line); padding:24px 26px; display:grid; gap:12px; align-content:center; min-width:190px; font-family:var(--mono); font-size:.8rem}
+.ticket-stub b{display:block; font-weight:500; font-size:1rem; color:var(--ink)}
+.ticket-stub span{color:var(--muted); letter-spacing:.06em; text-transform:uppercase; font-size:.68rem}
+.board{display:inline-flex; gap:6px; flex-wrap:wrap}
+.board i{font-style:normal; font-family:var(--mono); font-weight:500; background:var(--board-ink); color:var(--board); padding:3px 7px; border-radius:4px; font-size:.8rem; letter-spacing:.1em}
+.legend{display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; font-size:.85rem; color:var(--muted)}
+.legend .fut-demo{display:inline-block; width:26px; height:14px; border:1.5px dashed var(--f2); border-radius:4px; vertical-align:middle; margin-right:6px}
+@media (max-width:640px){ .ticket{grid-template-columns:1fr} .ticket-stub{border-left:0; border-top:2px dashed var(--line); grid-template-columns:repeat(3,1fr); min-width:0; padding:18px 28px} }
+
+/* chips de fase */
+.ph{display:inline-block; font-family:var(--mono); font-size:.68rem; font-weight:500; padding:1px 6px; border-radius:4px; letter-spacing:.04em; white-space:nowrap}
+.ph.f1{background:var(--f1-bg); color:var(--f1)} .ph.f2{background:var(--f2-bg); color:var(--f2)}
+.ph.f3{background:var(--f3-bg); color:var(--f3)} .ph.f4{background:var(--f4-bg); color:var(--f4)}
+
+/* navegação */
+nav.toc{position:sticky; top:env(safe-area-inset-top,0px); z-index:5; background:var(--bg); border-bottom:1px solid var(--line)}
+nav.toc .gut{display:flex; gap:4px 20px; flex-wrap:wrap; padding-block:10px}
+nav.toc a{color:var(--muted); text-decoration:none; font-size:.9rem; font-weight:500}
+nav.toc a:hover{color:var(--ink)}
+
+section.sec{padding-block:48px 8px; display:flex; flex-direction:column; gap:20px; scroll-margin-top:56px}
+.sec-head{display:flex; flex-direction:column; gap:8px}
+
+/* mapa de telas */
+.tabbar-demo{display:flex; flex-wrap:wrap; gap:8px; align-items:center; font-size:.9rem}
+.tabbar-demo .t{border:1px solid var(--line); background:var(--surface); border-radius:999px; padding:4px 12px; font-weight:500}
+.tabbar-demo .t.fut{border:1.5px dashed var(--f2); color:var(--f2)}
+.map{display:grid; grid-template-columns:repeat(auto-fit, minmax(240px,1fr)); gap:14px; align-items:start}
+.col{background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:16px; display:flex; flex-direction:column; gap:10px; min-width:0}
+.col-h{display:flex; justify-content:space-between; align-items:baseline; gap:8px; border-bottom:1px solid var(--line); padding-bottom:8px}
+.col-h h3{font-size:1.05rem}
+.col-h small{font-family:var(--mono); font-size:.7rem; color:var(--muted); text-transform:uppercase; letter-spacing:.06em}
+.tree, .tree ul{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px}
+.tree ul{margin-top:8px; padding-left:12px; border-left:1.5px solid var(--line)}
+.node{display:flex; justify-content:space-between; gap:8px; align-items:baseline}
+.nm{font-weight:600; font-size:.9rem}
+.nm.sheet::after{content:" (folha)"; font-weight:400; color:var(--muted); font-size:.8rem}
+.nd{font-size:.8rem; color:var(--muted); line-height:1.45}
+.shared{display:flex; flex-wrap:wrap; gap:8px}
+.shared div{background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:8px 12px; font-size:.85rem; display:flex; gap:8px; align-items:baseline}
+
+/* fluxos */
+.flow{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:22px; display:flex; flex-direction:column; gap:16px}
+.flow-h{display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px 16px; align-items:baseline}
+.goal{font-size:.85rem; color:var(--muted)}
+.goal b{color:var(--ink); font-weight:600}
+ol.steps{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; counter-reset:s}
+ol.steps > li{counter-increment:s; display:grid; grid-template-columns:32px minmax(130px,190px) 1fr; gap:4px 14px; padding:12px 0; border-top:1px solid var(--line); align-items:start}
+ol.steps > li:first-child{border-top:0; padding-top:0}
+ol.steps > li::before{content:counter(s); font-family:var(--mono); font-size:.8rem; font-weight:500; width:26px; height:26px; border-radius:50%; display:grid; place-items:center; background:var(--ink); color:var(--surface)}
+.scr-name{font-family:var(--mono); font-size:.78rem; color:var(--accent); padding-top:3px}
+.act{font-size:.92rem; min-width:0}
+.act .sub{display:block; font-size:.82rem; color:var(--muted); margin-top:2px}
+.branch{grid-column:3; margin-top:6px; font-size:.82rem; border-left:2px solid var(--board); padding:4px 0 4px 10px; color:var(--ink)}
+.branch b{font-family:var(--mono); font-size:.72rem; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin-right:6px}
+.lanes{display:grid; grid-template-columns:1fr 1fr; gap:24px}
+.lane-h{font-family:var(--mono); font-size:.75rem; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin-bottom:10px}
+.lanes ol.steps > li{grid-template-columns:32px 1fr}
+.lanes .scr-name{grid-column:2; padding-top:0}
+.lanes .act{grid-column:2}
+@media (max-width:760px){
+  ol.steps > li{grid-template-columns:32px 1fr}
+  .scr-name, .act, .branch{grid-column:2}
+  .lanes{grid-template-columns:1fr}
+}
+.others{display:grid; grid-template-columns:repeat(auto-fit, minmax(220px,1fr)); gap:10px}
+.others div{border:1px solid var(--line); border-radius:10px; padding:12px; background:var(--surface); font-size:.85rem; display:flex; flex-direction:column; gap:4px}
+.others b{font-weight:600}
+
+/* wireframes */
+.wfs{display:grid; grid-template-columns:repeat(auto-fill, minmax(280px,1fr)); gap:36px 24px}
+figure.wf{margin:0; display:flex; flex-direction:column; gap:12px; align-items:center; min-width:0}
+figure.wf figcaption{width:100%; max-width:300px; display:flex; flex-direction:column; gap:6px}
+figure.wf figcaption .cap-h{display:flex; justify-content:space-between; align-items:baseline; gap:8px}
+figure.wf figcaption h3{font-size:1rem}
+figure.wf figcaption ul{margin:0; padding-left:18px; font-size:.83rem; color:var(--muted); display:flex; flex-direction:column; gap:3px}
+.phone{position:relative; width:100%; max-width:300px; height:590px; border:9px solid var(--wf-frame); border-radius:36px; background:var(--wf-bg); overflow:hidden; color:var(--wf-ink); font-size:11px; line-height:1.35}
+.scr{position:absolute; inset:0; display:flex; flex-direction:column}
+.sb{display:flex; justify-content:space-between; align-items:center; padding:8px 18px 4px; font-family:var(--mono); font-size:10px; font-weight:500}
+.sb i{width:34px; height:8px; border-radius:3px; background:var(--wf-fill)}
+.wb{flex:1; padding:6px 12px 10px; display:flex; flex-direction:column; gap:8px; overflow:hidden; min-height:0}
+.t1{font-size:17px; font-weight:700; font-family:var(--body)}
+.t2{font-size:14px; font-weight:600}
+.big{font-size:20px; font-weight:700; letter-spacing:-.01em}
+.mu{color:var(--wf-mute); font-size:10px}
+.b{font-weight:600}
+.lbl{font-size:9px; text-transform:uppercase; letter-spacing:.08em; color:var(--wf-mute); font-weight:600; margin-top:2px}
+.row{display:flex; gap:8px; align-items:center; min-width:0}
+.row.btw{justify-content:space-between}
+.grow{flex:1; min-width:0}
+.box{border:1px solid var(--wf-line); border-radius:10px; padding:8px; display:flex; flex-direction:column; gap:4px}
+.img{border:1px solid var(--wf-line); border-radius:8px; background:repeating-linear-gradient(45deg, var(--wf-fill) 0 5px, transparent 5px 10px)}
+.thumb{width:34px; height:34px; flex:none; border-radius:8px; border:1px solid var(--wf-line); background:repeating-linear-gradient(45deg, var(--wf-fill) 0 4px, transparent 4px 8px)}
+.ic{width:24px; height:24px; flex:none; border-radius:6px; background:var(--wf-fill); display:grid; place-items:center; font-family:var(--mono); font-size:8px; font-weight:500}
+.chip{border:1px solid var(--wf-line); border-radius:999px; padding:2px 8px; font-size:10px; white-space:nowrap}
+.chip.on{background:var(--wf-ink); color:var(--wf-bg); border-color:var(--wf-ink)}
+.chips{display:flex; flex-wrap:wrap; gap:4px}
+.btn{background:var(--wf-ink); color:var(--wf-bg); border-radius:9px; padding:9px; text-align:center; font-weight:600; font-size:12px}
+.btn.gh{background:transparent; color:var(--wf-mute); border:1px solid var(--wf-line)}
+.btn.sm{padding:5px 8px; font-size:10px; border-radius:7px}
+.seg{display:flex; background:var(--wf-fill); border-radius:8px; padding:2px; gap:2px}
+.seg span{flex:1; text-align:center; padding:4px 2px; border-radius:6px; font-size:10px; color:var(--wf-mute)}
+.seg span.on{background:var(--wf-bg); color:var(--wf-ink); font-weight:600}
+.tabs{display:flex; gap:12px; border-bottom:1px solid var(--wf-line); font-size:11px}
+.tabs span{padding:4px 0 6px; color:var(--wf-mute)}
+.tabs span.on{color:var(--wf-ink); font-weight:600; border-bottom:2px solid var(--wf-ink)}
+.tabs span.fut{color:var(--f2); border-bottom:1.5px dashed var(--f2)}
+.avs{display:flex}
+.avs i{width:16px; height:16px; border-radius:50%; background:var(--wf-fill); border:1.5px solid var(--wf-bg); margin-left:-5px}
+.avs i:first-child{margin-left:0}
+.av1{width:30px; height:30px; border-radius:50%; background:var(--wf-fill)}
+.inp{border:1.5px solid var(--wf-ink); border-radius:9px; padding:8px 10px; font-size:12px}
+.inp i{display:inline-block; width:1px; height:12px; background:var(--wf-ink); vertical-align:middle; margin-left:1px}
+.fut{outline:1.5px dashed var(--f2); outline-offset:2px; border-radius:8px; position:relative}
+.fut.f3{outline-color:var(--f3)}
+.ftag{font-family:var(--mono); font-size:8px; font-weight:500; color:var(--f2); background:var(--f2-bg); padding:0 4px; border-radius:3px; margin-left:4px}
+.ftag.f3{color:var(--f3); background:var(--f3-bg)}
+.wtab{display:flex; justify-content:space-around; border-top:1px solid var(--wf-line); padding:7px 4px 12px; font-size:9px; color:var(--wf-mute)}
+.wtab div{display:flex; flex-direction:column; align-items:center; gap:3px}
+.wtab div i{width:18px; height:18px; border-radius:5px; background:var(--wf-fill)}
+.wtab div.on{color:var(--wf-ink); font-weight:600}
+.wtab div.on i{background:var(--wf-ink)}
+.wtab div.fut i{background:transparent; border:1.5px dashed var(--f2)}
+.wtab div.fut{color:var(--f2); outline:0}
+.fab{position:absolute; right:14px; bottom:62px; background:var(--wf-ink); color:var(--wf-bg); border-radius:999px; padding:9px 14px; font-weight:600; font-size:11px; box-shadow:0 4px 12px rgba(0,0,0,.18)}
+.fab.lo{bottom:16px}
+.tl{display:flex; flex-direction:column; gap:7px; border-left:1.5px solid var(--wf-line); margin-left:5px; padding-left:12px}
+.tl .it{position:relative; border:1px solid var(--wf-line); border-radius:8px; padding:6px 8px}
+.tl .it::before{content:""; position:absolute; left:-17.5px; top:9px; width:8px; height:8px; border-radius:50%; background:var(--wf-ink)}
+.tl .day{font-size:9px; text-transform:uppercase; letter-spacing:.06em; color:var(--wf-mute); font-weight:600; margin-left:-12px; padding-left:12px}
+.bar{display:grid; grid-template-columns:78px 1fr 46px; gap:6px; align-items:center; font-size:10px}
+.bar .tr{height:7px; background:var(--wf-fill); border-radius:4px; overflow:hidden}
+.bar .tr i{display:block; height:100%; background:var(--wf-ink); border-radius:4px}
+.bar .v{text-align:right; font-variant-numeric:tabular-nums}
+.num{font-variant-numeric:tabular-nums}
+.dim{position:absolute; inset:0; background:var(--wf-dim)}
+.sheet{position:absolute; left:0; right:0; bottom:0; background:var(--wf-bg); border-radius:18px 18px 0 0; padding:8px 12px 12px; display:flex; flex-direction:column; gap:7px}
+.handle{width:36px; height:4px; border-radius:2px; background:var(--wf-line); align-self:center}
+.kv{display:flex; justify-content:space-between; border-bottom:1px solid var(--wf-line); padding:5px 0; font-size:11px}
+.kv span:first-child{color:var(--wf-mute)}
+.keys{display:grid; grid-template-columns:repeat(3,1fr); gap:4px}
+.keys span{background:var(--wf-fill); border-radius:6px; text-align:center; padding:5px 0; font-size:12px; font-weight:500}
+.tbl{width:100%; border-collapse:collapse; font-size:10px; font-variant-numeric:tabular-nums}
+.tbl th{font-weight:600; color:var(--wf-mute); text-align:right; padding:3px 2px; border-bottom:1px solid var(--wf-line)}
+.tbl th:first-child, .tbl td:first-child{text-align:left}
+.tbl td{text-align:right; padding:4px 2px; border-bottom:1px solid var(--wf-line)}
+.tbl tr.hl td{font-weight:600}
+svg.mini text{fill:var(--wf-ink); font-family:var(--body)}
+svg.mini .base{stroke:var(--wf-line)}
+svg.mini .b0{fill:var(--wf-fill)} svg.mini .b1{fill:var(--wf-mute)} svg.mini .b2{fill:var(--wf-ink)}
+
+/* decisões */
+.decs{display:grid; grid-template-columns:repeat(auto-fit, minmax(300px,1fr)); gap:12px}
+.dec{background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:16px; display:flex; flex-direction:column; gap:8px}
+.dec h3{font-size:1rem; font-family:var(--body); font-weight:600}
+.dec p{font-size:.88rem; color:var(--muted)}
+.dec .rec{font-size:.88rem; color:var(--ink); border-top:1px solid var(--line); padding-top:8px}
+.dec .rec b{font-family:var(--mono); font-size:.7rem; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); margin-right:6px}
+.dec .src{font-family:var(--mono); font-size:.7rem; color:var(--muted)}
+footer{padding-block:48px 40px; color:var(--muted); font-size:.85rem}
+footer code{font-family:var(--mono); font-size:.8rem}
+@media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} }
+html{scroll-behavior:smooth}
+</style>
+
+<header class="top gut">
+  <div class="ticket">
+    <div class="ticket-main">
+      <div class="eyebrow">App de Viagens · rascunho de UX</div>
+      <h1>Telas e fluxos</h1>
+      <p class="lede">O mapa de navegação, os três fluxos principais e wireframes simples das telas que mais importam, montados a partir do PRD. Ainda não há estilo visual: a ideia é acertar a estrutura antes de escolher a biblioteca de UI.</p>
+      <div class="legend">
+        <span><span class="ph f1">F1</span> MVP</span>
+        <span><span class="ph f2">F2</span> Social</span>
+        <span><span class="ph f3">F3</span> Histórico</span>
+        <span><span class="ph f4">F4</span> Extras</span>
+        <span><span class="fut-demo"></span>tracejado nos wireframes = entra numa fase posterior</span>
+      </div>
+    </div>
+    <div class="ticket-stub">
+      <div><span>De</span><b>PRD v0.3</b></div>
+      <div><span>Para</span><b>Telas v0.1</b></div>
+      <div><span>Data</span><b>19 nov 2026</b></div>
+    </div>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Seções">
+  <div class="gut">
+    <a href="#mapa">1. Mapa de telas</a>
+    <a href="#fluxos">2. Fluxos</a>
+    <a href="#wireframes">3. Wireframes</a>
+    <a href="#decisoes">4. Decisões</a>
+  </div>
+</nav>
+
+<main class="gut">
+
+<!-- 1. MAPA -->
+<section class="sec" id="mapa">
+  <div class="sec-head">
+    <div class="eyebrow">1 · Navegação</div>
+    <h2>Mapa de telas</h2>
+    <p class="lede">No MVP o app tem três abas. A aba Amigos só aparece na fase 2, quando existir conteúdo social. Ações rápidas (novo gasto, novo trecho) abrem como folha deslizante sobre a tela atual, sem trocar de tela.</p>
+  </div>
+  <div class="tabbar-demo" aria-label="Barra de abas">
+    <span class="eyebrow">Barra de abas</span>
+    <span class="t">Início</span><span class="t">Viagens</span><span class="t fut">Amigos · F2</span><span class="t">Perfil</span>
+  </div>
+
+  <div class="map">
+    <div class="col">
+      <div class="col-h"><h3>Entrada</h3><small>antes das abas</small></div>
+      <ul class="tree">
+        <li><div class="node"><span class="nm">Boas-vindas</span><span class="ph f1">F1</span></div><p class="nd">Três telas curtas explicando agenda, gastos e dicas.</p></li>
+        <li><div class="node"><span class="nm">Entrar ou criar conta</span><span class="ph f1">F1</span></div><p class="nd">E-mail, Google ou Apple.</p></li>
+        <li><div class="node"><span class="nm">Completar perfil</span><span class="ph f1">F1</span></div><p class="nd">Nome, foto e cidade de origem.</p></li>
+        <li><div class="node"><span class="nm">Permitir notificações</span><span class="ph f1">F1</span></div><p class="nd">Pedir depois da primeira viagem criada, quando o motivo é claro.</p></li>
+      </ul>
+    </div>
+
+    <div class="col">
+      <div class="col-h"><h3>Início</h3><small>aba 1</small></div>
+      <ul class="tree">
+        <li><div class="node"><span class="nm">Início</span><span class="ph f1">F1</span></div><p class="nd">Contagem regressiva da próxima viagem e próximos compromissos (voo, check-in).</p>
+          <ul>
+            <li><div class="node"><span class="nm">Modo "em viagem"</span><span class="ph f1">F1</span></div><p class="nd">Durante a viagem, o card mostra hotel, próximo trecho e o botão + Gasto.</p></li>
+            <li><div class="node"><span class="nm">Aviso de dicas</span><span class="ph f2">F2</span></div><p class="nd">"3 amigos têm dicas para Lisboa".</p></li>
+            <li><div class="node"><span class="nm">"Como foi?"</span><span class="ph f2">F2</span></div><p class="nd">Depois da viagem: revisar gastos e deixar dicas.</p></li>
+          </ul>
+        </li>
+      </ul>
+    </div>
+
+    <div class="col">
+      <div class="col-h"><h3>Viagens</h3><small>aba 2</small></div>
+      <ul class="tree">
+        <li><div class="node"><span class="nm">Lista de viagens</span><span class="ph f1">F1</span></div><p class="nd">Próximas, Em andamento e Passadas. Arquivadas no fim da lista.</p></li>
+        <li><div class="node"><span class="nm">Nova viagem</span><span class="ph f1">F1</span></div><p class="nd">Três passos: destino, datas e nome.</p></li>
+        <li><div class="node"><span class="nm">Detalhe da viagem</span><span class="ph f1">F1</span></div><p class="nd">Cabeçalho com cidade, datas, contagem e participantes.</p>
+          <ul>
+            <li><div class="node"><span class="nm">Roteiro</span><span class="ph f1">F1</span></div><p class="nd">Linha do tempo com trechos, hospedagens e dicas salvas.</p>
+              <ul>
+                <li><div class="node"><span class="nm sheet">Novo trecho</span><span class="ph f1">F1</span></div></li>
+                <li><div class="node"><span class="nm sheet">Nova hospedagem</span><span class="ph f1">F1</span></div></li>
+              </ul>
+            </li>
+            <li><div class="node"><span class="nm">Gastos</span><span class="ph f1">F1</span></div><p class="nd">Resumo (total, por pessoa, por categoria, por dia) e lista.</p>
+              <ul>
+                <li><div class="node"><span class="nm sheet">Novo gasto</span><span class="ph f1">F1</span></div></li>
+              </ul>
+            </li>
+            <li><div class="node"><span class="nm">Dicas dos amigos</span><span class="ph f2">F2</span></div>
+              <ul>
+                <li><div class="node"><span class="nm">Detalhe da dica</span><span class="ph f2">F2</span></div></li>
+              </ul>
+            </li>
+            <li><div class="node"><span class="nm">Sobre</span><span class="ph f1">F1</span></div><p class="nd">Participantes, observações, editar, arquivar, excluir.</p>
+              <ul>
+                <li><div class="node"><span class="nm sheet">Convidar participante</span><span class="ph f1">F1</span></div></li>
+                <li><div class="node"><span class="nm">Compartilhar gastos com amigos</span><span class="ph f3">F3</span></div></li>
+                <li><div class="node"><span class="nm">Card de resumo</span><span class="ph f3">F3</span></div></li>
+                <li><div class="node"><span class="nm">Checklist e anexos</span><span class="ph f4">F4</span></div></li>
+              </ul>
+            </li>
+          </ul>
+        </li>
+      </ul>
+    </div>
+
+    <div class="col">
+      <div class="col-h"><h3>Amigos</h3><small>aba 3 · F2</small></div>
+      <ul class="tree">
+        <li><div class="node"><span class="nm">Amigos e pedidos</span><span class="ph f2">F2</span></div><p class="nd">Lista de amigos e pedidos pendentes no topo.</p></li>
+        <li><div class="node"><span class="nm">Adicionar amigo</span><span class="ph f2">F2</span></div><p class="nd">Busca por nome ou e-mail, ou link e código de convite.</p></li>
+        <li><div class="node"><span class="nm">Perfil do amigo</span><span class="ph f2">F2</span></div><p class="nd">Dicas dele. Na F3, viagens com gastos compartilhados.</p></li>
+        <li><div class="node"><span class="nm">Minhas dicas</span><span class="ph f2">F2</span></div>
+          <ul>
+            <li><div class="node"><span class="nm">Nova dica</span><span class="ph f2">F2</span></div></li>
+          </ul>
+        </li>
+      </ul>
+    </div>
+
+    <div class="col">
+      <div class="col-h"><h3>Perfil</h3><small>aba 4</small></div>
+      <ul class="tree">
+        <li><div class="node"><span class="nm">Perfil</span><span class="ph f1">F1</span></div>
+          <ul>
+            <li><div class="node"><span class="nm">Editar perfil</span><span class="ph f1">F1</span></div></li>
+            <li><div class="node"><span class="nm">Notificações</span><span class="ph f1">F1</span></div><p class="nd">Liga e desliga cada tipo de aviso.</p></li>
+            <li><div class="node"><span class="nm">Meus destinos</span><span class="ph f3">F3</span></div>
+              <ul>
+                <li><div class="node"><span class="nm">Destino: histórico de preços</span><span class="ph f3">F3</span></div></li>
+              </ul>
+            </li>
+            <li><div class="node"><span class="nm">Mapa de visitados</span><span class="ph f4">F4</span></div></li>
+            <li><div class="node"><span class="nm">Meus dados</span><span class="ph f1">F1</span></div><p class="nd">Exportar tudo e excluir conta (LGPD).</p></li>
+          </ul>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="sec-head" style="margin-top:8px">
+    <div class="eyebrow">Componentes usados em várias telas</div>
+  </div>
+  <div class="shared">
+    <div><span class="ph f1">F1</span>Busca de cidade (com cache na tabela <code>cidades</code>)</div>
+    <div><span class="ph f1">F1</span>Busca de aeroporto ou rodoviária (GRU, CNF)</div>
+    <div><span class="ph f1">F1</span>Calendário de intervalo de datas</div>
+    <div><span class="ph f1">F1</span>Seletor de moeda com cotação</div>
+    <div><span class="ph f1">F1</span>Seletor de participantes</div>
+  </div>
+</section>
+
+<!-- 2. FLUXOS -->
+<section class="sec" id="fluxos">
+  <div class="sec-head">
+    <div class="eyebrow">2 · Caminhos principais</div>
+    <h2>Fluxos</h2>
+    <p class="lede">Os três fluxos que sustentam as histórias de usuário do PRD. Cada passo diz em que tela a pessoa está e o que faz.</p>
+  </div>
+
+  <article class="flow">
+    <div class="flow-h">
+      <h3>A. Criar uma viagem com voo e hotel <span class="ph f1">F1</span></h3>
+      <p class="goal">Meta: <b>menos de 2 minutos</b> do toque inicial até o roteiro pronto</p>
+    </div>
+    <ol class="steps">
+      <li><span class="scr-name">Início ou Viagens</span><p class="act">Toca em <b>Nova viagem</b>.</p></li>
+      <li><span class="scr-name">Nova viagem · destino</span><p class="act">Digita "flori" e escolhe <b>Florianópolis, SC</b>.<span class="sub">Cidade já usada vem do cache. Cidade nova chama a API e é salva em <code>cidades</code>.</span></p></li>
+      <li><span class="scr-name">Nova viagem · datas</span><p class="act">Escolhe ida e volta num calendário de intervalo. A tela mostra "6 noites".</p></li>
+      <li><span class="scr-name">Nova viagem · nome</span><p class="act">Aceita o nome sugerido "Florianópolis · jan 2027" ou edita. Toca em <b>Criar</b>.</p></li>
+      <li><span class="scr-name">Viagem · Roteiro vazio</span><p class="act">Vê dois botões: <b>Adicionar voo ou ônibus</b> e <b>Adicionar hospedagem</b>.<span class="sub">Os lembretes de 30, 7 e 1 dia já ficam agendados, sem perguntar nada.</span></p></li>
+      <li><span class="scr-name">Novo trecho (folha)</span><p class="act">Tipo avião, GRU → FLN, data e hora, companhia, número, código da reserva, valor e data da compra.<span class="sub">Com valor preenchido, o gasto é criado sozinho: "Gasto de R$ 1.280 adicionado em Passagem".</span></p>
+        <div class="branch"><b>Volta</b>O botão "Adicionar volta" abre outro trecho já com origem e destino invertidos.</div></li>
+      <li><span class="scr-name">Nova hospedagem (folha)</span><p class="act">Nome, endereço e valor total. Check-in e check-out já vêm com as datas da viagem.<span class="sub">O app mostra "R$ 380 por noite".</span></p></li>
+      <li><span class="scr-name">Viagem · Roteiro</span><p class="act">A linha do tempo está pronta.</p>
+        <div class="branch"><b>F2</b>Se algum amigo tem dicas da cidade, aparece a aba Dicas e chega a notificação.</div></li>
+    </ol>
+  </article>
+
+  <article class="flow">
+    <div class="flow-h">
+      <h3>B. Registrar um gasto durante a viagem <span class="ph f1">F1</span></h3>
+      <p class="goal">Meta: <b>valor + 2 toques</b> no caso comum</p>
+    </div>
+    <ol class="steps">
+      <li><span class="scr-name">Início (em viagem)</span><p class="act">Toca em <b>+ Gasto</b> no card da viagem.<span class="sub">Também dá para abrir pelo botão fixo da aba Gastos.</span></p></li>
+      <li><span class="scr-name">Novo gasto (folha)</span><p class="act">O teclado numérico já abre. Digita o valor.</p></li>
+      <li><span class="scr-name">Novo gasto · moeda</span><p class="act">A moeda padrão é sempre o real. Para gastar em pesos, por exemplo, troca com um toque.<span class="sub">Fora do real, mostra a conversão: "≈ R$ 248,00 · PTAX de 03/12".</span></p></li>
+      <li><span class="scr-name">Novo gasto · categoria</span><p class="act">Toca num chip: Alimentação, Transporte local, Passeios, Compras ou Outros.<span class="sub">Passagem e hospedagem ficam no fim, porque quase sempre vêm dos trechos.</span></p>
+        <div class="branch"><b>Se</b>A categoria for Passagem ou Hospedagem, a data da compra vira obrigatória, com atalhos "hoje", "há 1 semana", "há 1 mês" e "outra data".</div></li>
+      <li><span class="scr-name">Novo gasto · detalhes</span><p class="act">Já vêm preenchidos: data de hoje, pago por você, cobre todos os participantes. A descrição é opcional.</p></li>
+      <li><span class="scr-name">Viagem · Gastos</span><p class="act">Toca em <b>Salvar</b>. Aparece "Gasto salvo" com a opção Desfazer, e o resumo é atualizado.</p></li>
+    </ol>
+  </article>
+
+  <article class="flow">
+    <div class="flow-h">
+      <h3>C. Dicas entre amigos <span class="ph f2">F2</span></h3>
+      <p class="goal">Meta: <b>a dica chega sem ninguém precisar perguntar</b></p>
+    </div>
+    <div class="lanes">
+      <div>
+        <div class="lane-h">Quem deixa a dica</div>
+        <ol class="steps">
+          <li><span class="scr-name">Notificação</span><p class="act">No fim da viagem: "Como foi Lisboa? Registre os gastos e deixe dicas para seus amigos".</p></li>
+          <li><span class="scr-name">Tela "Como foi?"</span><p class="act">Vê quantos gastos registrou e toca em <b>Deixar dicas de Lisboa</b>.</p></li>
+          <li><span class="scr-name">Nova dica</span><p class="act">Título, categoria, descrição curta e faixa de preço. Foto e ponto no mapa são opcionais. A cidade já vem preenchida.</p></li>
+          <li><span class="scr-name">Nova dica · salvar</span><p class="act">Salva e escolhe <b>Adicionar outra</b> ou <b>Concluir</b>. O rodapé avisa: "Só seus amigos veem".</p></li>
+        </ol>
+      </div>
+      <div>
+        <div class="lane-h">Quem vai viajar</div>
+        <ol class="steps">
+          <li><span class="scr-name">Nova viagem</span><p class="act">Cria uma viagem para Lisboa (fluxo A).</p></li>
+          <li><span class="scr-name">Notificação</span><p class="act">O app busca dicas de amigos com cidade = Lisboa e avisa: "3 amigos têm dicas para Lisboa".</p></li>
+          <li><span class="scr-name">Viagem · Dicas</span><p class="act">Vê as dicas por categoria, com autor, faixa de preço e o selo "Fui e recomendo".</p></li>
+          <li><span class="scr-name">Detalhe da dica</span><p class="act">Toca em <b>Salvar na viagem</b>. A dica entra no Roteiro como "Quero fazer".</p></li>
+          <li><span class="scr-name">Depois da viagem</span><p class="act">Marca <b>Fui e recomendo</b> ou <b>Não fui</b>. O selo passa a aparecer para os outros amigos.</p></li>
+        </ol>
+      </div>
+    </div>
+  </article>
+
+  <div class="sec-head" style="margin-top:8px"><div class="eyebrow">Fluxos secundários, para detalhar depois</div></div>
+  <div class="others">
+    <div><b>Convidar participante <span class="ph f1">F1</span></b><span class="nd">Busca um usuário ou envia um link. Quem não tem conta cai na viagem depois do cadastro.</span></div>
+    <div><b>Configurar notificações <span class="ph f1">F1</span></b><span class="nd">Uma chave para cada tipo de aviso da tabela 3.7.</span></div>
+    <div><b>Adicionar amigo <span class="ph f2">F2</span></b><span class="nd">Busca, pedido, aceite. Código de convite para quem ainda não usa o app.</span></div>
+    <div><b>Comparar preços de um destino <span class="ph f3">F3</span></b><span class="nd">Da viagem ou de Meus destinos até o histórico da cidade.</span></div>
+    <div><b>Compartilhar resumo <span class="ph f3">F3</span></b><span class="nd">Gera o card da viagem e abre o compartilhamento do celular.</span></div>
+  </div>
+</section>
+
+<!-- 3. WIREFRAMES -->
+<section class="sec" id="wireframes">
+  <div class="sec-head">
+    <div class="eyebrow">3 · Estrutura das telas</div>
+    <h2>Wireframes</h2>
+    <p class="lede">Baixa fidelidade, só blocos e textos de exemplo. Os dados (Buenos Aires, valores, nomes) são inventados para dar escala real às telas.</p>
+  </div>
+
+  <div class="wfs">
+
+    <!-- W1 Início -->
+    <figure class="wf">
+      <div class="phone"><div class="scr">
+        <div class="sb"><span>9:41</span><i></i></div>
+        <div class="wb">
+          <div class="row btw"><div><div class="mu">Quinta, 19 nov</div><div class="t1">Olá, Ana</div></div><span class="av1"></span></div>
+          <div class="box">
+            <div class="img" style="height:84px"></div>
+            <div class="lbl">Próxima viagem</div>
+            <div class="t2">Buenos Aires</div>
+            <div class="big">faltam 12 dias</div>
+            <div class="row btw"><span class="mu">01 a 07 dez · 6 noites</span><span class="avs"><i></i><i></i><i></i></span></div>
+          </div>
+          <div class="lbl">Próximos compromissos</div>
+          <div class="row"><span class="ic">AV</span><div class="grow"><div class="b">Voo GRU → AEP</div><div class="mu">ter 01/12 · 08h10 · LA 8012</div></div></div>
+          <div class="row"><span class="ic">HO</span><div class="grow"><div class="b">Check-in Hotel Recoleta</div><div class="mu">ter 01/12 · a partir das 14h</div></div></div>
+          <div class="box fut"><div class="row btw"><span class="b">3 amigos têm dicas para Buenos Aires</span><span class="ftag">F2</span></div></div>
+          <div class="lbl">Depois</div>
+          <div class="row"><span class="thumb"></span><div class="grow"><div class="b">Lisboa</div><div class="mu">10 a 24 mar 2027</div></div><span class="chip">em 111 dias</span></div>
+        </div>
+        <div class="wtab"><div class="on"><i></i>Início</div><div><i></i>Viagens</div><div class="fut"><i></i>Amigos</div><div><i></i>Perfil</div></div>
+      </div></div>
+      <figcaption>
+        <div class="cap-h"><h3>Início</h3><span class="ph f1">F1</span></div>
+        <ul>
+          <li>A contagem regressiva é o elemento principal do app.</li>
+          <li>Compromissos mostram só os próximos dois ou três itens.</li>
+          <li>Sem viagens, vira um estado vazio com "Criar primeira viagem".</li>
+        </ul>
+      </figcaption>
+    </figure>
+
+    <!-- W2 Viagens -->
+    <figure class="wf">
+      <div class="phone"><div class="scr">
+        <div class="sb"><span>9:41</span><i></i></div>
+        <div class="wb">
+          <div class="t1">Viagens</div>
+          <div class="seg"><span class="on">Próximas</span><span>Em andamento</span><span>Passadas</span></div>
+          <div class="box"><div class="row"><span class="thumb"></span><div class="grow"><div class="b">Buenos Aires</div><div class="mu">01 a 07 dez · 3 pessoas</div></div><span class="chip on">12 dias</span></div></div>
+          <div class="box"><div class="row"><span class="thumb"></span><div class="grow"><div class="b">Lisboa</div><div class="mu">10 a 24 mar 2027 · 2 pessoas</div></div><span class="chip">111 dias</span></div></div>
+          <div class="box"><div class="row"><span class="thumb"></span><div class="grow"><div class="b">Tiradentes</div><div class="mu">02 a 05 abr 2027 · 4 pessoas</div></div><span class="chip">134 dias</span></div></div>
+          <div class="mu" style="text-align:center; margin-top:6px">Ver arquivadas (2)</div>
+        </div>
+        <div class="fab">+ Nova viagem</div>
+        <div class="wtab"><div><i></i>Início</div><div class="on"><i></i>Viagens</div><div class="fut"><i></i>Amigos</div><div><i></i>Perfil</div></div>
+      </div></div>
+      <figcaption>
+        <div class="cap-h"><h3>Lista de viagens</h3><span class="ph f1">F1</span></div>
+        <ul>
+          <li>A viagem passa de grupo sozinha, pela data.</li>
+          <li>"Em andamento" só aparece quando existe uma viagem acontecendo.</li>
+          <li>Passadas mostram o total gasto no lugar da contagem.</li>
+        </ul>
+      </figcaption>
+    </figure>
+
+    <!-- W3 Nova viagem destino -->
+    <figure class="wf">
+      <div class="phone"><div class="scr">
+        <div class="sb"><span>9:41</span><i></i></div>
+        <div class="wb">
+          <div class="row btw"><span class="mu">Cancelar</span><span class="mu">1 de 3</span></div>
+          <div class="t1">Para onde você vai?</div>
+          <div class="inp">flori<i></i></div>
+          <div class="row"><span class="ic">C</span><div class="grow"><div class="b">Florianópolis</div><div class="mu">Santa Catarina, Brasil</div></div></div>
+          <div class="row"><span class="ic">C</span><div class="grow"><div class="b">Floriano</div><div class="mu">Piauí, Brasil</div></div></div>
+          <div class="row"><span class="ic">C</span><div class="grow"><div class="b">Florida</div><div class="mu">Florida, Uruguai</div></div></div>
+          <div class="lbl" style="margin-top:8px">Recentes</div>
+          <div class="chips"><span class="chip">Gramado</span><span class="chip">Lisboa</span><span class="chip">Buenos Aires</span></div>
+          <div style="flex:1"></div>
+          <div class="btn gh">Continuar</div>
+        </div>
+      </div></div>
+      <figcaption>
+        <div class="cap-h"><h3>Nova viagem: destino</h3><span class="ph f1">F1</span></div>
+        <ul>
+          <li>Sugestões só de cidades, nunca de bairros ou regiões.</li>
+          <li>Apelidos como "Floripa" não existem no OpenStreetMap: vale guardar apelidos na tabela de cidades.</li>
+          <li>Os passos 2 (datas) e 3 (nome) seguem o mesmo formato.</li>
+        </ul>
+      </figcaption>
+    </figure>
+
+    <!-- W4 Roteiro -->
+    <figure class="wf">
+      <div class="phone"><div class="scr">
+        <div class="sb"><span>9:41</span><i></i></div>
+        <div class="wb">
+          <div class="row btw"><span class="mu">‹ Viagens</span><span class="mu">•••</span></div>
+          <div><div class="t1">Buenos Aires</div><div class="row btw"><span class="mu">01 a 07 dez · faltam 12 dias</span><span class="avs"><i></i><i></i><i></i></span></div></div>
+          <div class="tabs"><span class="on">Roteiro</span><span>Gastos</span><span class="fut">Dicas</span><span>Sobre</span></div>
+          <div class="tl">
+            <div class="day">Ter, 01 dez</div>
+            <div class="it"><div class="row btw"><span class="b">GRU 08h10 → AEP 11h05</span><span class="ic">AV</span></div><div class="mu">LATAM LA 8012 · reserva XKZ91B</div></div>
+            <div class="it"><div class="row btw"><span class="b">Check-in Hotel Recoleta</span><span class="ic">HO</span></div><div class="mu">a partir das 14h · R$ 380/noite</div></div>
+            <div class="day">Qua, 02 dez</div>
+            <div class="it fut"><div class="row btw"><span class="b">Quero fazer: Caminito cedo</span><span class="ftag">F2</span></div><div class="mu">dica da Bia</div></div>
+            <div class="day">Seg, 07 dez</div>
+            <div class="it"><div class="row btw"><span class="b">Check-out e voo de volta</span><span class="ic">AV</span></div><div class="mu">AEP 18h40 → GRU 21h35</div></div>
+          </div>
+        </div>
+        <div class="fab lo">+ Adicionar</div>
+      </div></div>
+      <figcaption>
+        <div class="cap-h"><h3>Viagem: roteiro</h3><span class="ph f1">F1</span></div>
+        <ul>
+          <li>Trechos e hospedagens numa linha do tempo única, por dia.</li>
+          <li>"+ Adicionar" pergunta: trecho, hospedagem ou gasto.</li>
+          <li>Tocar num item abre o detalhe com código da reserva e o botão copiar.</li>
+        </ul>
+      </figcaption>
+    </figure>
+
+    <!-- W5 Novo gasto -->
+    <figure class="wf">
+      <div class="phone"><div class="scr">
+        <div class="sb"><span>9:41</span><i></i></div>
+        <div class="wb">
+          <div class="t1">Buenos Aires</div>
+          <div class="tabs"><span>Roteiro</span><span class="on">Gastos</span><span>Dicas</span><span>Sobre</span></div>
+          <div class="box" style="height:80px"></div>
+        </div>
+        <div class="dim"></div>
+        <div class="sheet">
+          <div class="handle"></div>
+          <div class="row btw"><span class="t2">Novo gasto</span><span class="chip">ARS ▾</span></div>
+          <div><div class="big num">ARS 45.000</div><div class="mu">≈ R$ 248,00 · PTAX de 03/12</div></div>
+          <div class="chips"><span class="chip on">Alimentação</span><span class="chip">Transporte local</span><span class="chip">Passeios</span><span class="chip">Compras</span><span class="chip">Outros</span><span class="chip">Passagem</span><span class="chip">Hospedagem</span></div>
+          <div>
+            <div class="kv"><span>Data</span><span>Hoje, 03/12</span></div>
+            <div class="kv"><span>Pagou</span><span>Você</span></div>
+            <div class="kv"><span>Cobre</span><span>3 pessoas (todos)</span></div>
+            <div class="kv"><span>Descrição</span><span class="mu">opcional</span></div>
+          </div>
+          <div class="keys"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>,</span><span>0</span><span>⌫</span></div>
+          <div class="btn">Salvar</div>
+        </div>
+      </div></div>
+      <figcaption>
+        <div class="cap-h"><h3>Novo gasto</h3><span class="ph f1">F1</span></div>
+        <ul>
+          <li>Abre em folha sobre qualquer tela, com teclado numérico próprio.</li>
+          <li>Os campos com padrão só abrem se a pessoa tocar neles.</li>
+          <li>Passagem e hospedagem pedem a data da compra.</li>
+        </ul>
+      </figcaption>
+    </figure>
+
+    <!-- W6 Gastos -->
+    <figure class="wf">
+      <div class="phone"><div class="scr">
+        <div class="sb"><span>9:41</span><i></i></div>
+        <div class="wb">
+          <div class="t1">Buenos Aires</div>
+          <div class="tabs"><span>Roteiro</span><span class="on">Gastos</span><span class="fut">Dicas</span><span>Sobre</span></div>
+          <div class="box">
+            <div class="lbl">Total da viagem</div>
+            <div class="big num">R$ 9.840</div>
+            <div class="row btw"><span class="mu num">R$ 3.280 por pessoa</span><span class="mu num">R$ 469 por pessoa/dia</span></div>
+          </div>
+          <div class="lbl">Por categoria</div>
+          <div class="bar"><span>Passagem</span><span class="tr"><i style="width:100%"></i></span><span class="v">3.840</span></div>
+          <div class="bar"><span>Hospedagem</span><span class="tr"><i style="width:59.4%"></i></span><span class="v">2.280</span></div>
+          <div class="bar"><span>Alimentação</span><span class="tr"><i style="width:50.8%"></i></span><span class="v">1.950</span></div>
+          <div class="bar"><span>Passeios</span><span class="tr"><i style="width:25.5%"></i></span><span class="v">980</span></div>
+          <div class="bar"><span>Transp. local</span><span class="tr"><i style="width:13.5%"></i></span><span class="v">520</span></div>
+          <div class="bar"><span>Compras</span><span class="tr"><i style="width:7%"></i></span><span class="v">270</span></div>
+          <div class="lbl">Últimos gastos</div>
+          <div class="row"><span class="ic">AL</span><div class="grow"><div class="b">Jantar em Palermo</div><div class="mu">03/12 · pago por você · 3 pessoas</div></div><span class="num b">R$ 248</span></div>
+          <div class="row"><span class="ic">TL</span><div class="grow"><div class="b">Táxi do aeroporto</div><div class="mu">01/12 · pago por Bruno</div></div><span class="num b">R$ 96</span></div>
+        </div>
+        <div class="fab lo">+ Gasto</div>
+      </div></div>
+      <figcaption>
+        <div class="cap-h"><h3>Viagem: gastos</h3><span class="ph f1">F1</span></div>
+        <ul>
+          <li>Resumo primeiro, lista depois.</li>
+          <li>Tudo convertido para real. A moeda original aparece no detalhe.</li>
+          <li>Todos os participantes veem todos os gastos.</li>
+        </ul>
+      </figcaption>
+    </figure>
+
+    <!-- W7 Dicas -->
+    <figure class="wf">
+      <div class="phone"><div class="scr">
+        <div class="sb"><span>9:41</span><i></i></div>
+        <div class="wb">
+          <div class="t1">Buenos Aires</div>
+          <div class="tabs"><span>Roteiro</span><span>Gastos</span><span class="on">Dicas</span><span>Sobre</span></div>
+          <div class="mu">3 amigos · 8 dicas</div>
+          <div class="chips"><span class="chip on">Todas</span><span class="chip">Restaurante</span><span class="chip">Passeio</span><span class="chip">Evite isso</span></div>
+          <div class="box">
+            <div class="row btw"><span class="b">Parrilla La Esquina</span><span class="mu">$$$</span></div>
+            <div class="mu">Restaurante · Bia, foi em mar 2025</div>
+            <div>Peça o bife de chorizo e chegue antes das 20h, depois lota.</div>
+            <div class="row btw"><span class="chip">Fui e recomendo · 2</span><span class="btn sm">Salvar na viagem</span></div>
+          </div>
+          <div class="box">
+            <div class="row btw"><span class="b">Caminito cedo</span><span class="mu">$</span></div>
+            <div class="mu">Passeio · Carlos, foi em jul 2024</div>
+            <div>Vá antes das 10h. Depois disso fica cheio de excursão.</div>
+            <div class="row btw"><span></span><span class="chip">Salva ✓</span></div>
+          </div>
+          <div class="box">
+            <div class="row btw"><span class="b">Câmbio na rua</span><span class="mu">evite</span></div>
+            <div class="mu">Evite isso · Bia</div>
+          </div>
+        </div>
+      </div></div>
+      <figcaption>
+        <div class="cap-h"><h3>Viagem: dicas dos amigos</h3><span class="ph f2">F2</span></div>
+        <ul>
+          <li>Só aparece quando há pelo menos uma dica da cidade.</li>
+          <li>"Evite isso" com destaque próprio, porque é aviso.</li>
+          <li>A foto da dica (opcional) entra no topo do card.</li>
+        </ul>
+      </figcaption>
+    </figure>
+
+    <!-- W8 Histórico -->
+    <figure class="wf">
+      <div class="phone"><div class="scr">
+        <div class="sb"><span>9:41</span><i></i></div>
+        <div class="wb">
+          <div class="row btw"><span class="mu">‹ Meus destinos</span><span></span></div>
+          <div><div class="t1">Gramado, RS</div><div class="mu">3 viagens suas</div></div>
+          <div class="box">
+            <div class="b">2023 → 2026: +18% nominal</div>
+            <div class="mu">+4% acima da inflação (IPCA)</div>
+          </div>
+          <div class="lbl">Custo por pessoa por dia</div>
+          <svg class="mini" viewBox="0 0 240 92" role="img" aria-label="Custo por pessoa por dia: 2023 R$ 420, 2025 R$ 465, 2026 R$ 496">
+            <line class="base" x1="10" y1="72" x2="230" y2="72"/>
+            <rect class="b1" x="30" y="23.5" width="40" height="48.5" rx="3"/>
+            <rect class="b1" x="100" y="18.3" width="40" height="53.7" rx="3"/>
+            <rect class="b2" x="170" y="14.8" width="40" height="57.2" rx="3"/>
+            <text x="50" y="18" font-size="9" text-anchor="middle">R$ 420</text>
+            <text x="120" y="13" font-size="9" text-anchor="middle">R$ 465</text>
+            <text x="190" y="10" font-size="9" text-anchor="middle" font-weight="600">R$ 496</text>
+            <text x="50" y="86" font-size="9" text-anchor="middle">2023</text>
+            <text x="120" y="86" font-size="9" text-anchor="middle">2025</text>
+            <text x="190" y="86" font-size="9" text-anchor="middle">2026</text>
+          </svg>
+          <table class="tbl">
+            <thead><tr><th></th><th>2023</th><th>2025</th><th>2026</th></tr></thead>
+            <tbody>
+              <tr><td>Passagem/pessoa</td><td>610</td><td>720</td><td>690</td></tr>
+              <tr><td class="mu">comprada antes</td><td class="mu">60 d</td><td class="mu">20 d</td><td class="mu">45 d</td></tr>
+              <tr><td>Hotel/noite</td><td>340</td><td>395</td><td>410</td></tr>
+              <tr class="hl"><td>Pessoa/dia</td><td>420</td><td>465</td><td>496</td></tr>
+            </tbody>
+          </table>
+          <div class="box fut f3"><div class="row btw"><span class="b">Viagem do Carlos · jul 2025</span><span class="ftag f3">amigo</span></div><div class="mu">gastos compartilhados por ele</div></div>
+        </div>
+      </div></div>
+      <figcaption>
+        <div class="cap-h"><h3>Destino: histórico de preços</h3><span class="ph f3">F3</span></div>
+        <ul>
+          <li>Valores normalizados (por pessoa, por noite, por dia) para comparar viagens diferentes.</li>
+          <li>A antecedência da compra fica ao lado do preço, porque explica a diferença.</li>
+          <li>Viagens de amigos só aparecem se o dono compartilhou os gastos.</li>
+        </ul>
+      </figcaption>
+    </figure>
+
+  </div>
+</section>
+
+<!-- 4. DECISÕES -->
+<section class="sec" id="decisoes">
+  <div class="sec-head">
+    <div class="eyebrow">4 · Fechadas em 23/11/2026 · PRD v0.3</div>
+    <h2>Decisões</h2>
+    <p class="lede">Questões que apareceram ao desenhar as telas, já decididas. Cada card diz o que muda nas telas.</p>
+  </div>
+  <div class="decs">
+    <div class="dec"><span class="src">PRD 3.2</span><h3>Papéis na viagem</h3><p>Dono, editor e leitor. O dono escolhe o papel ao convidar.</p><p class="rec"><b>Nas telas</b>Para o leitor, os botões "+ Adicionar", "+ Gasto" e editar ficam ocultos.</p></div>
+    <div class="dec"><span class="src">PRD 3.6</span><h3>Busca de cidade</h3><p>Photon (OpenStreetMap, feito para autocomplete) no lugar do Nominatim.</p><p class="rec"><b>Nas telas</b>Sugestões aparecem enquanto o usuário digita.</p></div>
+    <div class="dec"><span class="src">PRD 3.3 e 3.5</span><h3>Gasto criado pelo trecho ou hospedagem</h3><p>Só é editado pelo item de origem.</p><p class="rec"><b>Nas telas</b>O gasto mostra "Editar no trecho" ou "Editar na hospedagem".</p></div>
+    <div class="dec"><span class="src">PRD 3.5</span><h3>Moeda padrão do gasto</h3><p>Sempre real.</p><p class="rec"><b>Nas telas</b>O seletor começa em BRL; trocar é um toque.</p></div>
+    <div class="dec"><span class="src">PRD 3.2</span><h3>Arquivar × Passadas</h3><p>Passada é calculada pela data. Arquivar só esconde, por exemplo uma viagem cancelada.</p><p class="rec"><b>Nas telas</b>Link "Arquivadas" no fim da lista.</p></div>
+    <div class="dec"><span class="src">PRD 3.2</span><h3>Convite para quem não tem conta</h3><p>Link de convite. Depois do cadastro, a pessoa cai direto na viagem.</p><p class="rec"><b>Nas telas</b>Botão "Compartilhar link" na folha Convidar.</p></div>
+    <div class="dec"><span class="src">PRD 3.3</span><h3>Passagem paga com milhas</h3><p>Milhas + taxas. Totais e comparações usam só as taxas, com aviso.</p><p class="rec"><b>Nas telas</b>Chave "Paguei com milhas" no Novo trecho.</p></div>
+    <div class="dec"><span class="src">PRD 3.7</span><h3>Permissão de notificação</h3><p>Pedida depois da primeira viagem criada.</p><p class="rec"><b>Nas telas</b>Tela "Quer ser lembrado 30, 7 e 1 dia antes?" entre a criação e o roteiro.</p></div>
+    <div class="dec"><span class="src">PRD 3.3</span><h3>Rodoviárias e estações</h3><p>Lista inicial com as principais, mais texto livre salvo como terminal novo.</p><p class="rec"><b>Nas telas</b>A busca oferece "Usar '…'" quando não encontra.</p></div>
+    <div class="dec"><span class="src">PRD 3.5</span><h3>Câmbio</h3><p>PTAX mais recente até a data do gasto, guardada no gasto e sem recálculo.</p><p class="rec"><b>Nas telas</b>"≈ R$ … · PTAX de dd/mm".</p></div>
+  </div>
+</section>
+
+</main>
+
+<footer class="gut">
+  Fonte: PRD v0.3 de 23/11/2026. A versão em texto, com os diagramas em Mermaid, está em <code>docs/telas-e-fluxos.md</code> na pasta do projeto.
+</footer>
