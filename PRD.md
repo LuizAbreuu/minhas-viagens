@@ -60,7 +60,8 @@ Prioridade: **P0** = MVP · **P1** = segunda fase · **P2** = depois
 
 ### 3.1 Contas e perfil — P0
 
-- Cadastro e login com e-mail, ou login social (Google/Apple)
+- Cadastro e login com **e-mail e senha** (mínimo de 8 caracteres), sem confirmação por e-mail. Login social (Google/Apple) fica para depois.
+- "Esqueci minha senha" depende de envio de e-mail (SMTP) e entra quando houver um serviço de e-mail configurado
 - Perfil: nome, foto, cidade de origem
 - Configuração das notificações
 
@@ -313,6 +314,12 @@ Como é um projeto pessoal, as métricas são simples:
 | Rodoviárias e estações | **Lista inicial + texto livre** salvo como terminal novo. |
 | Câmbio | **PTAX mais recente até a data do gasto**, guardada no gasto e sem recálculo. |
 | Nome provisório | **Minhas Viagens.** Identificador do pacote: `br.com.minhasviagens.app`. |
+
+### Decisões de 27/11/2026
+
+| Questão | Decisão |
+|---|---|
+| Método de login | **E-mail e senha**, no lugar do código por e-mail. O SMTP com Yahoo e Gmail não funcionou; a confirmação de e-mail fica desligada. |
 
 ## 11. Questões em aberto
 

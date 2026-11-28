@@ -1,52 +1,68 @@
 /**
- * Entrar ou criar conta com código por e-mail (sem senha).
- * Google e Apple entram depois (precisam de configuração nas contas de desenvolvedor).
+ * Entrar ou criar conta com e-mail e senha.
+ * A confirmação de e-mail fica desligada no Supabase (o projeto não tem SMTP),
+ * então criar a conta já entra no app. Google e Apple entram depois.
  */
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
-import { Botao, Campo, MensagemErro } from '@/components/ui';
+import { Botao, Campo, MensagemErro, Segmentos } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { mensagemDeErro, supabase } from '@/lib/supabase';
 import { useTheme } from '@/hooks/use-theme';
 
 const EMAIL_VALIDO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const SENHA_MINIMA = 8;
+
+type Modo = 'entrar' | 'criar';
 
 export default function Entrar() {
   const t = useTheme();
-  const [etapa, setEtapa] = useState<'email' | 'codigo'>('email');
+  const [modo, setModo] = useState<Modo>('entrar');
   const [email, setEmail] = useState('');
-  const [codigo, setCodigo] = useState('');
+  const [senha, setSenha] = useState('');
+  const [verSenha, setVerSenha] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
 
-  async function enviarCodigo() {
+  async function enviar() {
     setErro(null);
+    setAviso(null);
     const e = email.trim().toLowerCase();
-    if (!EMAIL_VALIDO.test(e)) {
-      setErro('Digite um e-mail válido.');
+    if (!EMAIL_VALIDO.test(e)) return setErro('Digite um e-mail válido.');
+    if (modo === 'criar' && senha.length < SENHA_MINIMA) {
+      return setErro(`A senha precisa ter pelo menos ${SENHA_MINIMA} caracteres.`);
+    }
+    if (!senha) return setErro('Digite sua senha.');
+
+    setEnviando(true);
+    // Em caso de sucesso, a sessão muda e o layout raiz troca de tela sozinho
+    if (modo === 'entrar') {
+      const { error } = await supabase.auth.signInWithPassword({ email: e, password: senha });
+      setEnviando(false);
+      if (error) setErro(mensagemDeErro(error));
       return;
     }
-    setEnviando(true);
-    const { error } = await supabase.auth.signInWithOtp({ email: e, options: { shouldCreateUser: true } });
+
+    const { data, error } = await supabase.auth.signUp({ email: e, password: senha });
     setEnviando(false);
-    if (error) setErro(mensagemDeErro(error));
-    else {
-      setEmail(e);
-      setCodigo('');
-      setEtapa('codigo');
+    if (error) return setErro(mensagemDeErro(error));
+    // Sem sessão = o projeto ainda exige confirmação de e-mail
+    if (!data.session) {
+      setAviso(
+        'Conta criada, mas o Supabase está pedindo confirmação por e-mail. Desligue "Confirm email" em Authentication → Sign In / Providers → Email e entre com sua senha.'
+      );
+      setModo('entrar');
     }
   }
 
-  async function confirmarCodigo() {
+  function mudarModo(m: Modo) {
+    setModo(m);
     setErro(null);
-    setEnviando(true);
-    const { error } = await supabase.auth.verifyOtp({ email, token: codigo.trim(), type: 'email' });
-    setEnviando(false);
-    // Em caso de sucesso, a sessão muda e o layout raiz troca de tela sozinho
-    if (error) setErro(mensagemDeErro(error));
+    setAviso(null);
   }
 
   return (
@@ -60,60 +76,63 @@ export default function Entrar() {
             </ThemedText>
           </View>
 
-          {etapa === 'email' ? (
-            <View style={styles.form}>
-              <ThemedText type="smallBold">Entre ou crie sua conta</ThemedText>
+          <View style={styles.form}>
+            <Segmentos
+              opcoes={[
+                { valor: 'entrar', rotulo: 'Entrar' },
+                { valor: 'criar', rotulo: 'Criar conta' },
+              ]}
+              valor={modo}
+              aoMudar={mudarModo}
+            />
+            <Campo
+              value={email}
+              onChangeText={setEmail}
+              placeholder="seu@email.com"
+              autoCapitalize="none"
+              autoComplete="email"
+              autoCorrect={false}
+              keyboardType="email-address"
+              textContentType={modo === 'criar' ? 'username' : 'emailAddress'}
+              returnKeyType="next"
+              accessibilityLabel="E-mail"
+            />
+            <View>
               <Campo
-                value={email}
-                onChangeText={setEmail}
-                placeholder="seu@email.com"
+                value={senha}
+                onChangeText={setSenha}
+                placeholder={modo === 'criar' ? `Senha (mínimo ${SENHA_MINIMA} caracteres)` : 'Senha'}
+                secureTextEntry={!verSenha}
                 autoCapitalize="none"
-                autoComplete="email"
                 autoCorrect={false}
-                keyboardType="email-address"
-                textContentType="emailAddress"
-                returnKeyType="send"
-                onSubmitEditing={enviarCodigo}
-                accessibilityLabel="E-mail"
-              />
-              <MensagemErro>{erro}</MensagemErro>
-              <Botao titulo="Receber código" onPress={enviarCodigo} carregando={enviando} />
-              <ThemedText type="small" themeColor="textSecondary">
-                Enviamos um código para o seu e-mail. Não precisa de senha.
-              </ThemedText>
-            </View>
-          ) : (
-            <View style={styles.form}>
-              <ThemedText type="smallBold">Digite o código enviado para {email}</ThemedText>
-              <Campo
-                value={codigo}
-                onChangeText={(v) => setCodigo(v.replace(/\D/g, ''))}
-                placeholder="000000"
-                keyboardType="number-pad"
-                autoComplete="one-time-code"
-                textContentType="oneTimeCode"
-                maxLength={8}
-                autoFocus
-                style={styles.codigo}
-                accessibilityLabel="Código recebido por e-mail"
-              />
-              <MensagemErro>{erro}</MensagemErro>
-              <Botao
-                titulo="Entrar"
-                onPress={confirmarCodigo}
-                carregando={enviando}
-                disabled={codigo.length < 6}
+                autoComplete={modo === 'criar' ? 'new-password' : 'current-password'}
+                textContentType={modo === 'criar' ? 'newPassword' : 'password'}
+                returnKeyType="go"
+                onSubmitEditing={enviar}
+                style={{ paddingRight: 76 }}
+                accessibilityLabel="Senha"
               />
               <Botao
-                titulo="Usar outro e-mail"
+                titulo={verSenha ? 'Ocultar' : 'Mostrar'}
                 variante="texto"
-                onPress={() => {
-                  setErro(null);
-                  setEtapa('email');
-                }}
+                onPress={() => setVerSenha((v) => !v)}
+                style={styles.mostrar}
+                accessibilityLabel={verSenha ? 'Ocultar senha' : 'Mostrar senha'}
               />
             </View>
-          )}
+            <MensagemErro>{erro}</MensagemErro>
+            {aviso ? (
+              <ThemedText type="small" themeColor="textSecondary">
+                {aviso}
+              </ThemedText>
+            ) : null}
+            <Botao titulo={modo === 'entrar' ? 'Entrar' : 'Criar conta'} onPress={enviar} carregando={enviando} />
+            {modo === 'entrar' && (
+              <ThemedText type="small" themeColor="textSecondary">
+                Primeira vez? Toque em Criar conta.
+              </ThemedText>
+            )}
+          </View>
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -125,5 +144,5 @@ const styles = StyleSheet.create({
   conteudo: { flex: 1, padding: Spacing.four, justifyContent: 'center', gap: Spacing.five },
   topo: { gap: Spacing.two },
   form: { gap: Spacing.three },
-  codigo: { fontSize: 28, letterSpacing: 8, textAlign: 'center' },
+  mostrar: { position: 'absolute', right: 0, top: 5 },
 });
