@@ -111,18 +111,21 @@ export function CampoTerminal({
 }) {
   const t = useTheme();
   const [texto, setTexto] = useState('');
-  const [lista, setLista] = useState<Terminal[]>([]);
+  // resultado e o texto que o gerou (para não oferecer "Usar" antes da busca terminar)
+  const [busca, setBusca] = useState<{ texto: string; lista: Terminal[] }>({ texto: '\0', lista: [] });
   const [aberto, setAberto] = useState(false);
   const [criando, setCriando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const rotulo = ROTULO_TERMINAL[tipo];
+  const aeroporto = tipo === 'aeroporto';
+  const lista = busca.lista;
 
   useEffect(() => {
     if (!aberto) return;
     let ativo = true;
     const timer = setTimeout(() => {
       buscarTerminais(cidade.id, tipo, texto)
-        .then((r) => ativo && setLista(r))
+        .then((r) => ativo && setBusca({ texto, lista: r }))
         .catch((e) => ativo && setErro(mensagemDeErro(e)));
     }, 250);
     return () => {
@@ -135,7 +138,7 @@ export function CampoTerminal({
     return (
       <Selecionado
         titulo={valor.codigo ? `${valor.codigo} · ${valor.nome}` : valor.nome}
-        detalhe={rotulo}
+        detalhe={valor.municipio ? `${rotulo} · ${valor.municipio}` : rotulo}
         aoTrocar={() => {
           aoMudar(null);
           setAberto(true);
@@ -156,29 +159,48 @@ export function CampoTerminal({
   }
 
   const digitado = texto.trim();
-  const jaExiste = lista.some((x) => x.nome.toLowerCase() === digitado.toLowerCase());
+  const buscaAtual = busca.texto === texto;
+  // Aeroporto: só cadastra à mão o que a base não tem. Outros: se não houver um com o mesmo nome.
+  const podeCriar =
+    digitado.length >= 2 &&
+    buscaAtual &&
+    (aeroporto ? lista.length === 0 : !lista.some((x) => x.nome.toLowerCase() === digitado.toLowerCase()));
 
   return (
     <View style={{ gap: Spacing.two }}>
       <Campo
         value={texto}
         onChangeText={setTexto}
-        placeholder={`${rotulo} em ${cidade.nome}`}
+        placeholder={aeroporto ? 'Código ou nome do aeroporto (ex.: GRU)' : `${rotulo} em ${cidade.nome}`}
         autoCorrect={false}
+        autoCapitalize={aeroporto ? 'characters' : 'sentences'}
         autoFocus
-        accessibilityLabel={`${rotulo} em ${cidade.nome}`}
+        accessibilityLabel={aeroporto ? `Aeroporto perto de ${cidade.nome}` : `${rotulo} em ${cidade.nome}`}
       />
       <MensagemErro>{erro}</MensagemErro>
-      {lista.map((x) => (
-        <Pressable
-          key={x.id}
-          onPress={() => aoMudar(x)}
-          accessibilityRole="button"
-          style={({ pressed }) => [styles.opcao, { borderColor: t.border, opacity: pressed ? 0.6 : 1 }]}>
-          <ThemedText type="smallBold">{x.codigo ? `${x.codigo} · ${x.nome}` : x.nome}</ThemedText>
-        </Pressable>
-      ))}
-      {digitado.length >= 2 && !jaExiste && (
+      {aeroporto && !digitado && buscaAtual && lista.length > 0 && (
+        <ThemedText type="small" themeColor="textSecondary">
+          Aeroportos perto de {cidade.nome}
+        </ThemedText>
+      )}
+      {lista.map((x) => {
+        const detalhes = [x.municipio, x.distancia_km != null ? `${x.distancia_km} km` : null].filter(Boolean);
+        return (
+          <Pressable
+            key={x.id}
+            onPress={() => aoMudar(x)}
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.opcao, { borderColor: t.border, opacity: pressed ? 0.6 : 1 }]}>
+            <ThemedText type="smallBold">{x.codigo ? `${x.codigo} · ${x.nome}` : x.nome}</ThemedText>
+            {detalhes.length > 0 && (
+              <ThemedText type="small" themeColor="textSecondary">
+                {detalhes.join(' · ')}
+              </ThemedText>
+            )}
+          </Pressable>
+        );
+      })}
+      {podeCriar && (
         <Botao
           titulo={`Usar "${digitado}"`}
           variante="secundario"
