@@ -10,7 +10,7 @@ import { Cartao } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { diaComSemana, diasEntre, noites, type DataISO } from '@/lib/datas';
-import { formatarBRL, formatarInteiro } from '@/lib/dinheiro';
+import { formatarBRL, formatarInteiro, formatarMoeda } from '@/lib/dinheiro';
 import { local } from '@/lib/fuso';
 import { TIPOS_TRECHO, rotuloPonta, type Hospedagem, type Trecho, type Valor } from '@/lib/roteiro';
 
@@ -32,10 +32,13 @@ function montarEventos(trechos: Trecho[], hospedagens: Hospedagem[]): Evento[] {
   return eventos.sort((a, b) => (a.dia === b.dia ? a.hora.localeCompare(b.hora) : a.dia.localeCompare(b.dia)));
 }
 
+/** "R$ 1.200,00" · "US$ 300,00 (≈ R$ 1.662,90)" · "12.000 milhas + R$ 230,00" */
 function rotuloValor(v: Valor, unidade: 'milhas' | 'pontos'): string | null {
   if (v.valor == null) return null;
-  if (v.milhas != null) return `${formatarInteiro(v.milhas)} ${unidade} + ${formatarBRL(v.valor)}`;
-  return formatarBRL(v.valor);
+  let texto = formatarMoeda(v.valor, v.moeda);
+  if (v.moeda !== 'BRL' && v.valor_brl != null) texto += ` (≈ ${formatarBRL(v.valor_brl)})`;
+  if (v.milhas != null) texto = `${formatarInteiro(v.milhas)} ${unidade} + ${texto}`;
+  return texto;
 }
 
 type Props = {
@@ -183,7 +186,7 @@ function ItemHospedagem({
       {valor && (
         <ThemedText type="small" themeColor="textSecondary">
           {valor}
-          {h.milhas == null && n > 0 && h.valor != null ? ` · ${formatarBRL(h.valor / n)}/noite` : ''}
+          {h.milhas == null && n > 0 && h.valor != null ? ` · ${formatarMoeda(h.valor / n, h.moeda)}/noite` : ''}
         </ThemedText>
       )}
     </Tocavel>

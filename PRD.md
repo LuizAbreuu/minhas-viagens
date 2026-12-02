@@ -321,6 +321,13 @@ Como é um projeto pessoal, as métricas são simples:
 |---|---|
 | Método de login | **E-mail e senha**, no lugar do código por e-mail. O SMTP com Yahoo e Gmail não funcionou; a confirmação de e-mail fica desligada. |
 
+### Decisões de 30/11/2026
+
+| Questão | Decisão |
+|---|---|
+| Moedas sem PTAX | A API do Banco Central só publica PTAX de 10 moedas (USD, EUR, GBP, JPY, CHF, CAD, AUD, DKK, NOK, SEK). Para as outras (ARS, CLP, UYU…), ou se a API estiver fora do ar, **o usuário informa a cotação que pagou**, gravada como a do dia do gasto. |
+| Total por pessoa | Soma de cada gasto dividido pelo número de pessoas que ele cobre. |
+
 ## 11. Questões em aberto
 
 - [ ] Nome definitivo do app (o nome na loja pode mudar; o identificador do pacote não)

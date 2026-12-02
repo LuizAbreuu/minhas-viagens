@@ -34,9 +34,16 @@ export const ROTULO_TERMINAL: Record<TipoTerminal, string> = {
 
 export type Terminal = { id: string; tipo: TipoTerminal; codigo: string | null; nome: string; cidade_id: string };
 
-/** Campos de valor, iguais em trecho e hospedagem (por enquanto sempre em real). */
+/**
+ * Campos de valor, iguais em trecho e hospedagem. Em moeda estrangeira, a
+ * cotação e a data dela ficam guardadas e o valor_brl não é recalculado.
+ */
 export type Valor = {
   valor: number | null;
+  moeda: string;
+  cotacao: number | null;
+  cotacao_data: DataISO | null;
+  valor_brl: number | null;
   milhas: number | null;
   data_compra: DataISO | null;
   qtd_pessoas: number;
@@ -52,7 +59,6 @@ export type Trecho = Valor & {
   companhia: string | null;
   numero: string | null;
   codigo_reserva: string | null;
-  moeda: string;
   origem: Cidade;
   destino: Cidade;
   origem_terminal: Terminal | null;
@@ -68,12 +74,11 @@ export type Hospedagem = Valor & {
   checkout: DataISO;
   codigo_reserva: string | null;
   link: string | null;
-  moeda: string;
 };
 
 const CIDADE = 'id, nome, estado, pais, pais_codigo, fuso_horario';
 const TERMINAL = 'id, tipo, codigo, nome, cidade_id';
-const VALOR = 'valor, moeda, milhas, data_compra, qtd_pessoas, pago_por_id';
+const VALOR = 'valor, moeda, cotacao, cotacao_data, valor_brl, milhas, data_compra, qtd_pessoas, pago_por_id';
 
 const CAMPOS_TRECHO = `
   id, viagem_id, tipo, partida_em, chegada_em, companhia, numero, codigo_reserva, ${VALOR},
@@ -122,15 +127,16 @@ export async function buscarHospedagem(id: string): Promise<Hospedagem | null> {
   return data;
 }
 
-/** Colunas de valor no formato do banco (real: valor_brl = valor, sem cotação). */
+/** Colunas de valor no formato do banco. Sem valor, zera o resto (e o gasto ligado some). */
 function colunasValor(v: Valor) {
   const temValor = v.valor != null;
+  const real = v.moeda === 'BRL';
   return {
     valor: v.valor,
-    moeda: 'BRL',
-    cotacao: null,
-    cotacao_data: null,
-    valor_brl: v.valor,
+    moeda: temValor ? v.moeda : 'BRL',
+    cotacao: temValor && !real ? v.cotacao : null,
+    cotacao_data: temValor && !real ? v.cotacao_data : null,
+    valor_brl: temValor ? (real ? v.valor : v.valor_brl) : null,
     milhas: temValor ? v.milhas : null,
     data_compra: temValor ? v.data_compra : null,
     qtd_pessoas: v.qtd_pessoas,

@@ -14,6 +14,7 @@ export default function AppLayout() {
         <Stack.Screen name="viagem/[id]" options={{ title: '' }} />
         <Stack.Screen name="trecho" options={{ presentation: 'modal', title: 'Trecho' }} />
         <Stack.Screen name="hospedagem" options={{ presentation: 'modal', title: 'Hospedagem' }} />
+        <Stack.Screen name="gasto" options={{ presentation: 'modal', title: 'Gasto' }} />
       </Stack.Protected>
       <Stack.Protected guard={!perfilCompleto}>
         <Stack.Screen name="completar-perfil" options={{ title: 'Seu perfil' }} />

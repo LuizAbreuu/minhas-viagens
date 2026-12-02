@@ -196,6 +196,50 @@ export function Chips<T extends string>({
   );
 }
 
+/** − n + (quantidade de pessoas). */
+export function Contador({
+  valor,
+  aoMudar,
+  min = 1,
+  max = 99,
+  rotulo,
+}: {
+  valor: number;
+  aoMudar: (n: number) => void;
+  min?: number;
+  max?: number;
+  rotulo: string;
+}) {
+  const t = useTheme();
+  return (
+    <View style={styles.contador} accessibilityLabel={`${rotulo}: ${valor}`}>
+      <Pressable
+        onPress={() => aoMudar(Math.max(min, valor - 1))}
+        accessibilityRole="button"
+        accessibilityLabel={`Diminuir ${rotulo}`}
+        hitSlop={8}
+        style={[styles.botaoContador, { borderColor: t.border }]}>
+        <ThemedText type="smallBold" style={{ fontSize: 20, color: t.accent }}>
+          −
+        </ThemedText>
+      </Pressable>
+      <ThemedText type="smallBold" style={{ fontSize: 17, minWidth: 24, textAlign: 'center' }}>
+        {valor}
+      </ThemedText>
+      <Pressable
+        onPress={() => aoMudar(Math.min(max, valor + 1))}
+        accessibilityRole="button"
+        accessibilityLabel={`Aumentar ${rotulo}`}
+        hitSlop={8}
+        style={[styles.botaoContador, { borderColor: t.border }]}>
+        <ThemedText type="smallBold" style={{ fontSize: 20, color: t.accent }}>
+          +
+        </ThemedText>
+      </Pressable>
+    </View>
+  );
+}
+
 export function Carregando() {
   const t = useTheme();
   return (
@@ -228,6 +272,15 @@ const styles = StyleSheet.create({
   segmento: { flex: 1, alignItems: 'center', paddingVertical: Spacing.two, borderRadius: Radius.sm - 2 },
   centro: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+  contador: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  botaoContador: {
+    width: 36,
+    height: 36,
+    borderRadius: Radius.pill,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   chip: {
     minHeight: 40,
     paddingHorizontal: Spacing.three,

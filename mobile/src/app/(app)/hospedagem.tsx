@@ -101,7 +101,7 @@ function FormHospedagem({ viagem, hospedagem }: { viagem: Viagem; hospedagem: Ho
           checkout,
           codigo_reserva: codigo.trim().toUpperCase() || null,
           link: linkLimpo,
-          ...valorDoEstado(valor, hospedagem?.pago_por_id ?? sessao?.user.id ?? null),
+          ...(await valorDoEstado(valor, hospedagem?.pago_por_id ?? sessao?.user.id ?? null)),
         },
         hospedagem?.id
       );
