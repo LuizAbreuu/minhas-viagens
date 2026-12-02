@@ -328,6 +328,14 @@ Como é um projeto pessoal, as métricas são simples:
 | Moedas sem PTAX | A API do Banco Central só publica PTAX de 10 moedas (USD, EUR, GBP, JPY, CHF, CAD, AUD, DKK, NOK, SEK). Para as outras (ARS, CLP, UYU…), ou se a API estiver fora do ar, **o usuário informa a cotação que pagou**, gravada como a do dia do gasto. |
 | Total por pessoa | Soma de cada gasto dividido pelo número de pessoas que ele cobre. |
 
+### Decisões de 01/12/2026
+
+| Questão | Decisão |
+|---|---|
+| Base de aeroportos | OurAirports, só aeroportos com **voo comercial regular e código IATA** (4.008, 129 no Brasil). |
+| Aeroporto × cidade | O aeroporto da base **não pertence a uma cidade** do catálogo: guarda município, país e coordenadas. A busca mostra os mais próximos da cidade escolhida (até 200 km) ou procura por código/nome no mundo todo. Assim GRU aparece para quem sai de São Paulo. |
+| Aeroporto que não está na base | Continua podendo ser digitado; fica ligado à cidade, sem código. |
+
 ## 11. Questões em aberto
 
 - [ ] Nome definitivo do app (o nome na loja pode mudar; o identificador do pacote não)

@@ -32,7 +32,21 @@ export const ROTULO_TERMINAL: Record<TipoTerminal, string> = {
   estacao: 'Estação',
 };
 
-export type Terminal = { id: string; tipo: TipoTerminal; codigo: string | null; nome: string; cidade_id: string };
+/**
+ * Terminal de transporte. Aeroporto da base (OurAirports) não pertence a uma
+ * cidade do catálogo: tem município e país próprios (cidade_id nulo).
+ */
+export type Terminal = {
+  id: string;
+  tipo: TipoTerminal;
+  codigo: string | null;
+  nome: string;
+  cidade_id: string | null;
+  municipio: string | null;
+  pais_codigo: string | null;
+  /** só na busca de aeroportos: distância até a cidade escolhida */
+  distancia_km?: number | null;
+};
 
 /**
  * Campos de valor, iguais em trecho e hospedagem. Em moeda estrangeira, a
@@ -77,7 +91,7 @@ export type Hospedagem = Valor & {
 };
 
 const CIDADE = 'id, nome, estado, pais, pais_codigo, fuso_horario';
-const TERMINAL = 'id, tipo, codigo, nome, cidade_id';
+const TERMINAL = 'id, tipo, codigo, nome, cidade_id, municipio, pais_codigo';
 const VALOR = 'valor, moeda, cotacao, cotacao_data, valor_brl, milhas, data_compra, qtd_pessoas, pago_por_id';
 
 const CAMPOS_TRECHO = `
@@ -225,8 +239,20 @@ export async function excluirHospedagem(id: string): Promise<void> {
 // Terminais
 // ---------------------------------------------------------------------------
 
+/**
+ * Aeroportos da base + os digitados por usuários nessa cidade. Sem texto: os
+ * mais próximos da cidade (até 200 km). Com texto: código, nome ou município,
+ * em qualquer lugar do mundo, desempatando pela distância.
+ */
+export async function buscarAeroportos(cidadeId: string, texto: string): Promise<Terminal[]> {
+  const { data, error } = await supabase.rpc('buscar_aeroportos', { p_texto: texto.trim(), p_cidade: cidadeId });
+  if (error) throw error;
+  return (data ?? []) as Terminal[];
+}
+
 /** Terminais de uma cidade, filtrados pelo texto (nome ou código). */
 export async function buscarTerminais(cidadeId: string, tipo: TipoTerminal, texto: string): Promise<Terminal[]> {
+  if (tipo === 'aeroporto') return buscarAeroportos(cidadeId, texto);
   // Tira os caracteres que têm significado no filtro do PostgREST
   const q = texto.replace(/[,()%*\\]/g, ' ').trim();
   let consulta = supabase
