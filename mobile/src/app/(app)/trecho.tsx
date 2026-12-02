@@ -183,7 +183,7 @@ function FormTrecho({ viagem, trecho, ida }: { viagem: Viagem; trecho: Trecho | 
           companhia: companhia.trim() || null,
           numero: numero.trim() || null,
           codigo_reserva: codigo.trim().toUpperCase() || null,
-          ...valorDoEstado(valor, trecho?.pago_por_id ?? usuarioId),
+          ...(await valorDoEstado(valor, trecho?.pago_por_id ?? usuarioId)),
         },
         trecho?.id
       );

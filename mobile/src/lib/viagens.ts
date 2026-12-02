@@ -13,14 +13,20 @@ export type Viagem = {
   arquivada: boolean;
   dono_id: string;
   cidade: Pick<Cidade, 'id' | 'nome' | 'estado' | 'pais' | 'pais_codigo' | 'fuso_horario'>;
-  participantes: { usuario_id: string; papel: Papel }[];
+  participantes: { usuario_id: string; papel: Papel; usuario: { nome: string } | null }[];
 };
 
 const CAMPOS = `
   id, nome, data_ida, data_volta, observacoes, arquivada, dono_id,
   cidade:cidades!cidade_destino_id (id, nome, estado, pais, pais_codigo, fuso_horario),
-  participantes:viagem_participantes (usuario_id, papel)
+  participantes:viagem_participantes (usuario_id, papel, usuario:usuarios (nome))
 `;
+
+/** "Você" para o usuário atual; senão o primeiro nome. */
+export function nomeParticipante(p: Viagem['participantes'][number], meuId: string | undefined): string {
+  if (p.usuario_id === meuId) return 'Você';
+  return p.usuario?.nome?.trim().split(/\s+/)[0] || 'Participante';
+}
 
 export async function listarViagens(): Promise<Viagem[]> {
   const { data, error } = await supabase

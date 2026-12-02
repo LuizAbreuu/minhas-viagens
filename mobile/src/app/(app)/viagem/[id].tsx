@@ -1,11 +1,12 @@
 /**
- * Detalhe da viagem: cabeçalho, roteiro (trechos e hospedagens) e participantes.
- * Gastos e o restante de Sobre chegam nas próximas entregas.
+ * Detalhe da viagem: cabeçalho, roteiro (trechos e hospedagens), gastos e
+ * participantes. O restante de Sobre chega numa próxima entrega.
  */
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { GastosViagem } from '@/components/gastos-viagem';
 import { LinhaDoTempo } from '@/components/linha-do-tempo';
 import { ThemedText } from '@/components/themed-text';
 import { Botao, Carregando, Cartao, MensagemErro, Rotulo, Segmentos, Tela } from '@/components/ui';
@@ -14,6 +15,7 @@ import { useSessao } from '@/ctx/sessao';
 import { useTheme } from '@/hooks/use-theme';
 import { rotuloCidade } from '@/lib/cidades';
 import { contagem, intervalo, noites } from '@/lib/datas';
+import { listarGastos, type Gasto } from '@/lib/gastos';
 import { listarRoteiro, type Hospedagem, type Trecho } from '@/lib/roteiro';
 import { mensagemDeErro } from '@/lib/supabase';
 import { buscarViagem, type Viagem } from '@/lib/viagens';
@@ -29,16 +31,18 @@ export default function DetalheViagem() {
   const { sessao } = useSessao();
   const [viagem, setViagem] = useState<Viagem | null | undefined>(undefined);
   const [roteiro, setRoteiro] = useState<{ trechos: Trecho[]; hospedagens: Hospedagem[] } | null>(null);
+  const [gastos, setGastos] = useState<Gasto[] | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [aba, setAba] = useState<Aba>('roteiro');
 
-  // Recarrega ao voltar dos formulários de trecho/hospedagem
+  // Recarrega ao voltar dos formulários de trecho, hospedagem e gasto
   useFocusEffect(
     useCallback(() => {
-      Promise.all([buscarViagem(id), listarRoteiro(id)])
-        .then(([v, r]) => {
+      Promise.all([buscarViagem(id), listarRoteiro(id), listarGastos(id)])
+        .then(([v, r, g]) => {
           setViagem(v);
           setRoteiro(r);
+          setGastos(g);
         })
         .catch((e) => setErro(mensagemDeErro(e)));
     }, [id])
@@ -60,6 +64,14 @@ export default function DetalheViagem() {
   const roteiroVazio = !!roteiro && roteiro.trechos.length === 0 && roteiro.hospedagens.length === 0;
   const novoTrecho = () => router.push({ pathname: '/trecho', params: { viagem: viagem.id } });
   const novaHospedagem = () => router.push({ pathname: '/hospedagem', params: { viagem: viagem.id } });
+  const novoGasto = () => router.push({ pathname: '/gasto', params: { viagem: viagem.id } });
+  // Gasto do roteiro abre o trecho/hospedagem de origem (só é editado lá)
+  const abrirGasto = (g: Gasto) => {
+    if (g.trecho_id) router.push({ pathname: '/trecho', params: { viagem: viagem.id, id: g.trecho_id } });
+    else if (g.hospedagem_id) {
+      router.push({ pathname: '/hospedagem', params: { viagem: viagem.id, id: g.hospedagem_id } });
+    } else router.push({ pathname: '/gasto', params: { viagem: viagem.id, id: g.id } });
+  };
 
   return (
     <>
@@ -123,15 +135,27 @@ export default function DetalheViagem() {
           </View>
         )}
 
-        {aba === 'gastos' && (
+        {aba === 'gastos' && !gastos && <MensagemErro>{erro}</MensagemErro>}
+
+        {aba === 'gastos' && gastos?.length === 0 && (
           <Cartao style={styles.emBreve}>
-            <ThemedText type="smallBold">Tela de gastos em breve</ThemedText>
+            <ThemedText type="smallBold">Nenhum gasto ainda</ThemedText>
             <ThemedText type="small" themeColor="textSecondary">
-              Passagens e hospedagens com valor já estão sendo registradas como gastos. O resumo e o registro de
-              outros gastos chegam na próxima entrega.
+              Passagens e hospedagens com valor entram aqui sozinhas. Os outros gastos você registra em + Gasto.
             </ThemedText>
           </Cartao>
         )}
+
+        {aba === 'gastos' && gastos && gastos.length > 0 && (
+          <GastosViagem
+            viagem={viagem}
+            gastos={gastos}
+            meuId={sessao?.user.id}
+            aoTocar={podeEditar ? abrirGasto : undefined}
+          />
+        )}
+
+        {aba === 'gastos' && podeEditar && <Botao titulo="+ Gasto" onPress={novoGasto} />}
 
         {aba === 'sobre' && (
           <View style={styles.sobre}>
@@ -139,7 +163,9 @@ export default function DetalheViagem() {
             <Cartao>
               {viagem.participantes.map((p) => (
                 <View key={p.usuario_id} style={styles.participante}>
-                  <ThemedText>{p.usuario_id === sessao?.user.id ? 'Você' : 'Participante'}</ThemedText>
+                  <ThemedText>
+                    {p.usuario_id === sessao?.user.id ? 'Você' : (p.usuario?.nome?.trim() || 'Participante')}
+                  </ThemedText>
                   <ThemedText type="small" themeColor="textSecondary">
                     {PAPEL[p.papel]}
                   </ThemedText>

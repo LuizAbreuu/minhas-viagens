@@ -6,13 +6,15 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Switch, View } from 'react-native';
 
 import { BuscaCidade } from '@/components/busca-cidade';
+import { CampoMoeda, Conversao, resolverCotacao } from '@/components/campo-moeda';
 import { ThemedText } from '@/components/themed-text';
-import { Botao, Campo, Cartao, Chips, MensagemErro, Rotulo } from '@/components/ui';
-import { Radius, Spacing } from '@/constants/theme';
+import { Botao, Campo, Cartao, Chips, Contador, MensagemErro, Rotulo } from '@/components/ui';
+import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { paraReais } from '@/lib/cambio';
 import { rotuloCidade, salvarCidade, type Cidade } from '@/lib/cidades';
 import { dataBR, hojeISO, lerDataBR, somarDias, type DataISO } from '@/lib/datas';
-import { formatarBRL, lerInteiro, lerValor, valorParaCampo } from '@/lib/dinheiro';
+import { cotacaoParaCampo, formatarMoeda, lerInteiro, lerValor, valorParaCampo } from '@/lib/dinheiro';
 import { normalizarHora } from '@/lib/fuso';
 import { mensagemDeErro } from '@/lib/supabase';
 import {
@@ -320,6 +322,9 @@ export function CampoHora({
 
 export type EstadoValor = {
   valorTexto: string;
+  moeda: string;
+  /** só usada em moeda sem PTAX (ou PTAX fora do ar) */
+  cotacaoTexto: string;
   comMilhas: boolean;
   milhasTexto: string;
   dataCompra: DataISO | null;
@@ -329,6 +334,8 @@ export type EstadoValor = {
 export function estadoDoValor(v: Valor | null, pessoasPadrao: number): EstadoValor {
   return {
     valorTexto: valorParaCampo(v?.valor ?? null),
+    moeda: v?.valor != null ? v.moeda : 'BRL',
+    cotacaoTexto: cotacaoParaCampo(v?.cotacao ?? null),
     comMilhas: v?.milhas != null,
     milhasTexto: v?.milhas != null ? String(v.milhas) : '',
     dataCompra: v?.data_compra ?? null,
@@ -336,13 +343,34 @@ export function estadoDoValor(v: Valor | null, pessoasPadrao: number): EstadoVal
   };
 }
 
-/** Estado do formulário → colunas. Quem pagou: mantém o original ou usa o usuário atual. */
-export function valorDoEstado(e: EstadoValor, pagoPorId: string | null): Valor {
+/**
+ * Estado do formulário → colunas, já com a cotação (PTAX da data da compra).
+ * Quem pagou: mantém o original ou usa o usuário atual. Lança erro legível.
+ */
+export async function valorDoEstado(e: EstadoValor, pagoPorId: string | null): Promise<Valor> {
   const valor = lerValor(e.valorTexto);
+  const vazio = {
+    valor: null,
+    moeda: 'BRL',
+    cotacao: null,
+    cotacao_data: null,
+    valor_brl: null,
+    milhas: null,
+    data_compra: null,
+    qtd_pessoas: e.qtdPessoas,
+    pago_por_id: pagoPorId,
+  };
+  if (valor == null || !e.dataCompra) return vazio;
+
+  const c = await resolverCotacao(e.moeda, e.dataCompra, e.cotacaoTexto);
   return {
     valor,
-    milhas: valor != null && e.comMilhas ? lerInteiro(e.milhasTexto) : null,
-    data_compra: valor != null ? e.dataCompra : null,
+    moeda: e.moeda,
+    cotacao: c?.cotacao ?? null,
+    cotacao_data: c?.cotacao_data ?? null,
+    valor_brl: c ? paraReais(valor, c.cotacao) : valor,
+    milhas: e.comMilhas ? lerInteiro(e.milhasTexto) : null,
+    data_compra: e.dataCompra,
     qtd_pessoas: e.qtdPessoas,
     pago_por_id: pagoPorId,
   };
@@ -403,9 +431,10 @@ export function CamposValor({
         />
       )}
 
+      <CampoMoeda moeda={estado.moeda} aoMudar={(moeda) => mudar({ moeda })} />
       <View style={styles.valor}>
         <ThemedText type="smallBold" themeColor="textSecondary" style={{ fontSize: 17 }}>
-          R$
+          {estado.moeda === 'BRL' ? 'R$' : estado.moeda}
         </ThemedText>
         <Campo
           value={estado.valorTexto}
@@ -413,12 +442,12 @@ export function CamposValor({
           placeholder={estado.comMilhas ? 'Taxas pagas' : 'Valor total (opcional)'}
           keyboardType="decimal-pad"
           style={{ flex: 1 }}
-          accessibilityLabel={estado.comMilhas ? 'Taxas pagas em reais' : 'Valor total em reais'}
+          accessibilityLabel={estado.comMilhas ? 'Taxas pagas' : 'Valor total'}
         />
       </View>
       {porNoite && porNoite > 0 && valor != null ? (
         <ThemedText type="small" themeColor="textSecondary">
-          {formatarBRL(valor / porNoite)} por noite · {porNoite} {porNoite === 1 ? 'noite' : 'noites'}
+          {formatarMoeda(valor / porNoite, estado.moeda)} por noite · {porNoite} {porNoite === 1 ? 'noite' : 'noites'}
         </ThemedText>
       ) : null}
 
@@ -431,39 +460,27 @@ export function CamposValor({
             atalhos={atalhosCompra()}
             rotuloAcessivel="Data da compra"
           />
+          <Conversao
+            valorTexto={estado.valorTexto}
+            moeda={estado.moeda}
+            data={estado.dataCompra}
+            cotacaoTexto={estado.cotacaoTexto}
+            aoMudarCotacao={(cotacaoTexto) => mudar({ cotacaoTexto })}
+          />
 
           <View style={styles.linha}>
             <ThemedText style={{ flex: 1 }}>Valor cobre quantas pessoas</ThemedText>
-            <View style={styles.contador}>
-              <Pressable
-                onPress={() => mudar({ qtdPessoas: Math.max(1, estado.qtdPessoas - 1) })}
-                accessibilityLabel="Menos uma pessoa"
-                hitSlop={8}
-                style={[styles.botaoContador, { borderColor: t.border }]}>
-                <ThemedText type="smallBold" style={{ fontSize: 20, color: t.accent }}>
-                  −
-                </ThemedText>
-              </Pressable>
-              <ThemedText type="smallBold" style={{ fontSize: 17, minWidth: 24, textAlign: 'center' }}>
-                {estado.qtdPessoas}
-              </ThemedText>
-              <Pressable
-                onPress={() => mudar({ qtdPessoas: Math.min(99, estado.qtdPessoas + 1) })}
-                accessibilityLabel="Mais uma pessoa"
-                hitSlop={8}
-                style={[styles.botaoContador, { borderColor: t.border }]}>
-                <ThemedText type="smallBold" style={{ fontSize: 20, color: t.accent }}>
-                  +
-                </ThemedText>
-              </Pressable>
-            </View>
+            <Contador
+              valor={estado.qtdPessoas}
+              aoMudar={(qtdPessoas) => mudar({ qtdPessoas })}
+              rotulo="pessoas"
+            />
           </View>
         </>
       )}
 
       <ThemedText type="small" themeColor="textSecondary">
-        O valor entra nos gastos da viagem automaticamente. Valores em real; outras moedas chegam com a tela de
-        gastos.
+        O valor entra nos gastos da viagem automaticamente, convertido para real.
       </ThemedText>
     </View>
   );
@@ -475,13 +492,4 @@ const styles = StyleSheet.create({
   opcao: { paddingVertical: Spacing.two, borderBottomWidth: StyleSheet.hairlineWidth },
   linha: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   valor: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
-  contador: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
-  botaoContador: {
-    width: 36,
-    height: 36,
-    borderRadius: Radius.pill,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
 });
