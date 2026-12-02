@@ -50,6 +50,13 @@ export default function Entrar() {
     const { data, error } = await supabase.auth.signUp({ email: e, password: senha });
     setEnviando(false);
     if (error) return setErro(mensagemDeErro(error));
+
+    if (data.user && data.user.identities?.length === 0) {
+      setModo('entrar');
+      setErro('Já existe uma conta com este e-mail. Entre com sua senha.');
+
+      return;
+    }
     // Sem sessão = o projeto ainda exige confirmação de e-mail
     if (!data.session) {
       setAviso(
