@@ -3,7 +3,6 @@ import { useColorScheme } from 'react-native';
 
 import { Colors } from '@/constants/theme';
 
-// Aba Amigos entra na fase 2
 export default function Abas() {
   const esquema = useColorScheme();
   const c = Colors[esquema === 'dark' ? 'dark' : 'light'];
@@ -21,6 +20,10 @@ export default function Abas() {
       <NativeTabs.Trigger name="viagens">
         <NativeTabs.Trigger.Label>Viagens</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="airplane" md="flight" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="amigos">
+        <NativeTabs.Trigger.Label>Amigos</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="person.2.fill" md="group" />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="perfil">
         <NativeTabs.Trigger.Label>Perfil</NativeTabs.Trigger.Label>

@@ -1,5 +1,6 @@
 import { Alert, StyleSheet } from 'react-native';
 
+import { CodigoAmigo } from '@/components/codigo-amigo';
 import { ThemedText } from '@/components/themed-text';
 import { Botao, Cartao, Rotulo, TelaAba } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
@@ -9,7 +10,7 @@ export default function Perfil() {
   const { perfil, sair } = useSessao();
 
   function confirmarSaida() {
-    Alert.alert('Sair da conta?', 'Você vai precisar de um novo código para entrar de novo.', [
+    Alert.alert('Sair da conta?', 'Para entrar de novo, use seu e-mail e sua senha.', [
       { text: 'Cancelar', style: 'cancel' },
       { text: 'Sair', style: 'destructive', onPress: sair },
     ]);
@@ -24,6 +25,7 @@ export default function Perfil() {
         <Rotulo>E-mail</Rotulo>
         <ThemedText>{perfil?.email}</ThemedText>
       </Cartao>
+      <CodigoAmigo />
       <ThemedText type="small" themeColor="textSecondary">
         Editar perfil, notificações e meus dados (LGPD) chegam nas próximas entregas.
       </ThemedText>
