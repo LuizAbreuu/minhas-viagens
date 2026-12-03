@@ -1,10 +1,10 @@
 /**
- * Aba Amigos (fase 2): pedidos recebidos, amigos e pedidos enviados.
- * As dicas dos amigos entram na próxima entrega.
+ * Aba Amigos (fase 2): minhas dicas, pedidos recebidos, amigos (tocar abre as
+ * dicas do amigo) e pedidos enviados.
  */
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, RefreshControl, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 
 import { CodigoAmigo } from '@/components/codigo-amigo';
 import { ThemedText } from '@/components/themed-text';
@@ -78,6 +78,8 @@ export default function Amigos() {
       <ThemedText type="subtitle">Amigos</ThemedText>
       <MensagemErro>{erro}</MensagemErro>
 
+      <Botao titulo="Minhas dicas" variante="secundario" onPress={() => router.push('/minhas-dicas')} />
+
       {recebidos.length > 0 && (
         <View style={styles.secao}>
           <Rotulo>{`Pedidos de amizade (${recebidos.length})`}</Rotulo>
@@ -113,7 +115,16 @@ export default function Amigos() {
         )}
         {amigos.map((a) => (
           <Cartao key={a.id} style={styles.pedido}>
-            <ThemedText style={styles.nome}>{a.nome}</ThemedText>
+            <Pressable
+              style={styles.nome}
+              accessibilityRole="button"
+              accessibilityHint="Abre as dicas deste amigo"
+              onPress={() => router.push({ pathname: '/amigo/[id]', params: { id: a.usuario_id } })}>
+              <ThemedText>{a.nome}</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                Ver dicas ›
+              </ThemedText>
+            </Pressable>
             <Botao
               titulo="⋯"
               variante="texto"
