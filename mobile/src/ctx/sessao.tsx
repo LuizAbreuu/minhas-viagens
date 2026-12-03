@@ -8,6 +8,7 @@ export type Perfil = {
   nome: string;
   email: string | null;
   foto_url: string | null;
+  codigo_amigo: string;
 };
 
 type Sessao = {
@@ -39,7 +40,7 @@ export function SessaoProvider({ children }: PropsWithChildren) {
     }
     const { data } = await supabase
       .from('usuarios')
-      .select('id, nome, email, foto_url')
+      .select('id, nome, email, foto_url, codigo_amigo')
       .eq('id', s.user.id)
       .maybeSingle();
     setPerfil(data);
