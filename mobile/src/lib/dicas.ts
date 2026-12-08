@@ -87,6 +87,70 @@ export async function excluirDica(id: string): Promise<void> {
   if (error) throw error;
 }
 
+// ---------------------------------------------------------------------------
+// Dicas dos amigos dentro da viagem
+// ---------------------------------------------------------------------------
+
+export type StatusSalva = 'quero_ir' | 'fui';
+
+/** Dica de amigo para o destino da viagem, com o que eu salvei e o selo. */
+export type DicaDaViagem = {
+  id: string;
+  autor_id: string;
+  autor_nome: string;
+  titulo: string;
+  descricao: string | null;
+  categoria: CategoriaDica;
+  faixa_preco: number | null;
+  criado_em: string;
+  salva: StatusSalva | null;
+  recomendo: boolean | null;
+  /** Eu ("Você") e amigos que foram e recomendam */
+  recomendado_por: string[];
+};
+
+export async function listarDicasDaViagem(viagemId: string): Promise<DicaDaViagem[]> {
+  const { data, error } = await supabase.rpc('dicas_da_viagem', { p_viagem: viagemId });
+  if (error) throw error;
+  return (data ?? []) as DicaDaViagem[];
+}
+
+/** Salva na viagem ("quero ir") ou atualiza o status. */
+export async function marcarDica(
+  dicaId: string,
+  viagemId: string,
+  usuarioId: string,
+  status: StatusSalva,
+  recomendo: boolean | null = null
+): Promise<void> {
+  const { error } = await supabase.from('dicas_salvas').upsert(
+    { dica_id: dicaId, viagem_id: viagemId, usuario_id: usuarioId, status, recomendo: status === 'fui' ? recomendo : null },
+    { onConflict: 'dica_id,viagem_id,usuario_id' }
+  );
+  if (error) throw error;
+}
+
+export async function removerDicaSalva(dicaId: string, viagemId: string, usuarioId: string): Promise<void> {
+  const { error } = await supabase
+    .from('dicas_salvas')
+    .delete()
+    .eq('dica_id', dicaId)
+    .eq('viagem_id', viagemId)
+    .eq('usuario_id', usuarioId);
+  if (error) throw error;
+}
+
+/** Já deixei alguma dica nesta cidade? (para o convite do fim da viagem) */
+export async function tenhoDicasNaCidade(usuarioId: string, cidadeId: string): Promise<boolean> {
+  const { count, error } = await supabase
+    .from('dicas')
+    .select('id', { count: 'exact', head: true })
+    .eq('autor_id', usuarioId)
+    .eq('cidade_id', cidadeId);
+  if (error) throw error;
+  return (count ?? 0) > 0;
+}
+
 /** Agrupa por cidade, na ordem em que as cidades aparecem. */
 export function agruparPorCidade(dicas: Dica[]): { cidade: Cidade; dicas: Dica[] }[] {
   const grupos = new Map<string, { cidade: Cidade; dicas: Dica[] }>();
