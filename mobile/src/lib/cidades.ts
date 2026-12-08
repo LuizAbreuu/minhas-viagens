@@ -39,6 +39,7 @@ type PhotonFeature = {
 };
 
 const PHOTON_URL = 'https://photon.komoot.io/api/';
+const PHOTON_USER_AGENT = 'MinhasViagens/1.0';
 
 // Ordem de preferência: cidades grandes antes de vilarejos
 const PESO_TIPO: Record<string, number> = {
@@ -68,7 +69,12 @@ export async function buscarCidades(texto: string, sinal?: AbortSignal): Promise
     zoom: '4',
     location_bias_scale: '0.3',
   });
-  const resp = await fetch(`${PHOTON_URL}?${params}`, { signal: sinal });
+  const resp = await fetch(`${PHOTON_URL}?${params}`, {
+    signal: sinal,
+    // O Photon recusa (403) o identificador padrão do Android ("okhttp") e pede
+    // que cada app se identifique. Só o nome do app, sem dados do usuário.
+    headers: { 'User-Agent': PHOTON_USER_AGENT },
+  });
   if (!resp.ok) throw new Error(`Busca de cidades falhou (${resp.status})`);
   const json = (await resp.json()) as { features: PhotonFeature[] };
 
