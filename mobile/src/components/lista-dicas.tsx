@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
@@ -5,14 +6,25 @@ import { Cartao, Rotulo } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { rotuloCidade } from '@/lib/cidades';
-import { agruparPorCidade, rotuloCategoriaDica, rotuloPreco, type Dica } from '@/lib/dicas';
+import { agruparPorCidade, rotuloCategoriaDica, rotuloPreco, type CategoriaDica, type Dica } from '@/lib/dicas';
 
-/** Cartão de uma dica. "Evite isso" ganha destaque próprio. */
-export function CartaoDica({ dica, mostrarAutor, aoTocar }: { dica: Dica; mostrarAutor?: boolean; aoTocar?: () => void }) {
+type DicaBasica = { titulo: string; descricao: string | null; categoria: CategoriaDica; faixa_preco: number | null };
+
+/** Cartão de uma dica. "Evite isso" ganha destaque próprio. children = ações/selos abaixo do texto. */
+export function CartaoDica({
+  dica,
+  autorNome,
+  aoTocar,
+  children,
+}: {
+  dica: DicaBasica;
+  autorNome?: string | null;
+  aoTocar?: () => void;
+  children?: ReactNode;
+}) {
   const t = useTheme();
   const evite = dica.categoria === 'evite';
-  const preco = rotuloPreco(dica.faixa_preco);
-  const detalhes = [rotuloCategoriaDica(dica.categoria), preco, mostrarAutor ? dica.autor?.nome : null]
+  const detalhes = [rotuloCategoriaDica(dica.categoria), rotuloPreco(dica.faixa_preco), autorNome]
     .filter(Boolean)
     .join(' · ');
 
@@ -21,10 +33,11 @@ export function CartaoDica({ dica, mostrarAutor, aoTocar }: { dica: Dica; mostra
       <ThemedText type="smallBold" style={styles.titulo}>
         {evite ? `⚠️ ${dica.titulo}` : dica.titulo}
       </ThemedText>
-      <ThemedText type="small" style={evite ? { color: t.danger } : undefined} themeColor="textSecondary">
+      <ThemedText type="small" themeColor="textSecondary" style={evite ? { color: t.danger } : undefined}>
         {detalhes}
       </ThemedText>
       {dica.descricao ? <ThemedText type="small">{dica.descricao}</ThemedText> : null}
+      {children}
     </Cartao>
   );
 
@@ -55,7 +68,7 @@ export function ListaDicas({
             <CartaoDica
               key={d.id}
               dica={d}
-              mostrarAutor={mostrarAutor}
+              autorNome={mostrarAutor ? d.autor?.nome : null}
               aoTocar={aoTocar ? () => aoTocar(d) : undefined}
             />
           ))}

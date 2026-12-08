@@ -1,11 +1,13 @@
 /**
- * Detalhe da viagem: cabeçalho, roteiro (trechos e hospedagens), gastos e
- * participantes. O restante de Sobre chega numa próxima entrega.
+ * Detalhe da viagem: cabeçalho, roteiro (trechos e hospedagens), gastos,
+ * dicas dos amigos e participantes. O restante de Sobre chega numa próxima
+ * entrega. Depois da volta, convida a deixar dicas da cidade.
  */
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { DicasViagem } from '@/components/dicas-viagem';
 import { GastosViagem } from '@/components/gastos-viagem';
 import { LinhaDoTempo } from '@/components/linha-do-tempo';
 import { ThemedText } from '@/components/themed-text';
@@ -14,13 +16,14 @@ import { Spacing } from '@/constants/theme';
 import { useSessao } from '@/ctx/sessao';
 import { useTheme } from '@/hooks/use-theme';
 import { rotuloCidade } from '@/lib/cidades';
-import { contagem, intervalo, noites } from '@/lib/datas';
+import { contagem, intervalo, noites, situacao } from '@/lib/datas';
+import { listarDicasDaViagem, tenhoDicasNaCidade, type DicaDaViagem } from '@/lib/dicas';
 import { listarGastos, type Gasto } from '@/lib/gastos';
 import { listarRoteiro, type Hospedagem, type Trecho } from '@/lib/roteiro';
 import { mensagemDeErro } from '@/lib/supabase';
 import { buscarViagem, type Viagem } from '@/lib/viagens';
 
-type Aba = 'roteiro' | 'gastos' | 'sobre';
+type Aba = 'roteiro' | 'gastos' | 'dicas' | 'sobre';
 
 const PAPEL: Record<string, string> = { dono: 'Dono', editor: 'Pode editar', leitor: 'Só visualiza' };
 
@@ -32,20 +35,32 @@ export default function DetalheViagem() {
   const [viagem, setViagem] = useState<Viagem | null | undefined>(undefined);
   const [roteiro, setRoteiro] = useState<{ trechos: Trecho[]; hospedagens: Hospedagem[] } | null>(null);
   const [gastos, setGastos] = useState<Gasto[] | null>(null);
+  const [dicas, setDicas] = useState<DicaDaViagem[] | null>(null);
+  const [convidarDica, setConvidarDica] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [aba, setAba] = useState<Aba>('roteiro');
+  const meuId = sessao?.user.id;
 
   // Recarrega ao voltar dos formulários de trecho, hospedagem e gasto
+  const carregarDicas = useCallback(async () => {
+    setDicas(await listarDicasDaViagem(id));
+  }, [id]);
+
   useFocusEffect(
     useCallback(() => {
-      Promise.all([buscarViagem(id), listarRoteiro(id), listarGastos(id)])
-        .then(([v, r, g]) => {
+      Promise.all([buscarViagem(id), listarRoteiro(id), listarGastos(id), listarDicasDaViagem(id)])
+        .then(async ([v, r, g, d]) => {
           setViagem(v);
           setRoteiro(r);
           setGastos(g);
+          setDicas(d);
+          // Convite do fim da viagem: só se ainda não deixei dicas desta cidade
+          if (v && meuId && situacao(v.data_ida, v.data_volta) === 'passada') {
+            setConvidarDica(!(await tenhoDicasNaCidade(meuId, v.cidade.id)));
+          }
         })
         .catch((e) => setErro(mensagemDeErro(e)));
-    }, [id])
+    }, [id, meuId])
   );
 
   if (viagem === undefined && !erro) return <Carregando />;
@@ -92,11 +107,39 @@ export default function DetalheViagem() {
           opcoes={[
             { valor: 'roteiro', rotulo: 'Roteiro' },
             { valor: 'gastos', rotulo: 'Gastos' },
+            { valor: 'dicas', rotulo: dicas?.length ? `Dicas (${dicas.length})` : 'Dicas' },
             { valor: 'sobre', rotulo: 'Sobre' },
           ]}
           valor={aba}
           aoMudar={setAba}
         />
+
+        {convidarDica && (
+          <Cartao style={styles.emBreve}>
+            <ThemedText type="smallBold">Como foi {viagem.cidade.nome}?</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              Deixe dicas para seus amigos: onde comer, o que vale o passeio e o que evitar.
+            </ThemedText>
+            <Botao
+              titulo="Deixar uma dica"
+              variante="secundario"
+              onPress={() => router.push({ pathname: '/dica', params: { cidade: viagem.cidade.id } })}
+            />
+          </Cartao>
+        )}
+
+        {aba === 'dicas' && !dicas && <MensagemErro>{erro}</MensagemErro>}
+
+        {aba === 'dicas' && dicas && meuId && (
+          <DicasViagem
+            viagemId={viagem.id}
+            cidadeNome={viagem.cidade.nome}
+            meuId={meuId}
+            dicas={dicas}
+            aoMudar={carregarDicas}
+            aoAdicionarAmigos={() => router.push('/adicionar-amigo')}
+          />
+        )}
 
         {aba === 'roteiro' && !roteiro && <MensagemErro>{erro}</MensagemErro>}
 
