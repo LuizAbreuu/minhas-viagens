@@ -1,10 +1,23 @@
-import { Stack } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
+import { useEffect } from 'react';
 
 import { useSessao } from '@/ctx/sessao';
+import { pegarConvitePendente } from '@/lib/convites';
+
+// Link direto para uma tela (ex.: convite -> viagem) deixa as abas embaixo
+export const unstable_settings = { anchor: '(tabs)' };
 
 export default function AppLayout() {
+  const router = useRouter();
   const { perfil } = useSessao();
   const perfilCompleto = !!perfil?.nome?.trim();
+
+  // Convite aberto antes do login: segue para ele assim que o perfil estiver ok
+  useEffect(() => {
+    if (!perfilCompleto) return;
+    const codigo = pegarConvitePendente();
+    if (codigo) router.push({ pathname: '/convite/[codigo]', params: { codigo } });
+  }, [perfilCompleto, router]);
 
   return (
     <Stack screenOptions={{ headerBackButtonDisplayMode: 'minimal' }}>
@@ -14,6 +27,8 @@ export default function AppLayout() {
         <Stack.Screen name="viagem/[id]" options={{ title: '' }} />
         <Stack.Screen name="editar-viagem" options={{ presentation: 'modal', title: 'Editar viagem' }} />
         <Stack.Screen name="convidar-amigo" options={{ presentation: 'modal', title: 'Convidar amigo' }} />
+        <Stack.Screen name="convidar-link" options={{ presentation: 'modal', title: 'Convidar por link' }} />
+        <Stack.Screen name="entrar-com-codigo" options={{ presentation: 'modal', title: 'Entrar com código' }} />
         <Stack.Screen name="trecho" options={{ presentation: 'modal', title: 'Trecho' }} />
         <Stack.Screen name="hospedagem" options={{ presentation: 'modal', title: 'Hospedagem' }} />
         <Stack.Screen name="gasto" options={{ presentation: 'modal', title: 'Gasto' }} />

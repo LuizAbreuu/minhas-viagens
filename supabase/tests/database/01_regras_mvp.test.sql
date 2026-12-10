@@ -103,7 +103,7 @@ $$, 'dona gera link de convite para leitor');
 insert into public.convites (viagem_id, criado_por_id)
 values ('22222222-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-00000000000a');
 select matches((select codigo from public.convites where codigo <> 'TESTE-LEITOR'),
-               '^[A-Za-z0-9_-]{12}$', 'código de convite gerado tem 12 caracteres seguros para URL');
+               '^[2-9A-HJ-NP-Z]{10}$', 'código de convite gerado tem 10 caracteres sem 0, 1, I e O');
 select is((select id from public.buscar_usuario_por_email(' BIA@exemplo.com ')),
           'b0000000-0000-0000-0000-00000000000b'::uuid, 'busca de usuário por e-mail exato');
 

@@ -43,6 +43,8 @@ function Navegacao() {
       <Stack.Protected guard={!sessao}>
         <Stack.Screen name="entrar" />
       </Stack.Protected>
+      {/* Sem guarda: sem login, guarda o código e manda para entrar */}
+      <Stack.Screen name="convite/[codigo]" />
     </Stack>
   );
 }

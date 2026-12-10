@@ -58,6 +58,7 @@ export default function Viagens() {
       </View>
 
       <Botao titulo="+ Nova viagem" onPress={() => router.push('/nova-viagem')} />
+      <Botao titulo="Entrar com código" variante="texto" onPress={() => router.push('/entrar-com-codigo')} />
 
       {arquivadas.length > 0 && (
         <>
