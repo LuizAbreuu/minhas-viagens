@@ -138,8 +138,10 @@ select is((select count(*)::int from public.usuarios), 1, 'quem não participa s
 select throws_ok($$ select public.aceitar_convite('TESTE-LEITOR') $$, 'P0001', null,
                  'convite já usado não serve para outra pessoa');
 
--- Ana adiciona Carlos como editor
+-- Ana adiciona Carlos como editor (adicionar direto exige amizade; ver 06)
 reset role;
+insert into public.amizades (solicitante_id, destinatario_id, status) values
+  ('a0000000-0000-0000-0000-00000000000a', 'c0000000-0000-0000-0000-00000000000c', 'aceita');
 select set_config('request.jwt.claims', '{"sub":"a0000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
 set local role authenticated;
 select lives_ok($$

@@ -70,3 +70,65 @@ export async function criarViagem(v: {
   if (error) throw error;
   return data.id;
 }
+
+/** Dono e editor mudam nome, destino, datas e observações. */
+export async function editarViagem(
+  id: string,
+  v: { nome: string; cidadeId: string; dataIda: DataISO; dataVolta: DataISO; observacoes: string | null }
+): Promise<void> {
+  const { error } = await supabase
+    .from('viagens')
+    .update({
+      nome: v.nome,
+      cidade_destino_id: v.cidadeId,
+      data_ida: v.dataIda,
+      data_volta: v.dataVolta,
+      observacoes: v.observacoes,
+    })
+    .eq('id', id);
+  if (error) throw error;
+}
+
+/** Só o dono (o banco recusa os demais). Arquivar só esconde da lista. */
+export async function arquivarViagem(id: string, arquivada: boolean): Promise<void> {
+  const { error } = await supabase.from('viagens').update({ arquivada }).eq('id', id);
+  if (error) throw error;
+}
+
+/** Só o dono. Leva junto roteiro, gastos, participantes e convites. */
+export async function excluirViagem(id: string): Promise<void> {
+  const { data, error } = await supabase.from('viagens').delete().eq('id', id).select('id');
+  if (error) throw error;
+  if (!data?.length) throw new Error('Só o dono pode excluir a viagem.');
+}
+
+/** Só o dono, e só amigos dele (a política do banco confere). */
+export async function adicionarParticipante(viagemId: string, usuarioId: string, papel: Papel): Promise<void> {
+  const { error } = await supabase
+    .from('viagem_participantes')
+    .insert({ viagem_id: viagemId, usuario_id: usuarioId, papel });
+  if (error) throw error;
+}
+
+export async function mudarPapel(viagemId: string, usuarioId: string, papel: Papel): Promise<void> {
+  const { data, error } = await supabase
+    .from('viagem_participantes')
+    .update({ papel })
+    .eq('viagem_id', viagemId)
+    .eq('usuario_id', usuarioId)
+    .select('usuario_id');
+  if (error) throw error;
+  if (!data?.length) throw new Error('Não foi possível trocar o papel.');
+}
+
+/** O dono remove alguém; qualquer outro participante remove a si mesmo (sair). */
+export async function removerParticipante(viagemId: string, usuarioId: string): Promise<void> {
+  const { data, error } = await supabase
+    .from('viagem_participantes')
+    .delete()
+    .eq('viagem_id', viagemId)
+    .eq('usuario_id', usuarioId)
+    .select('usuario_id');
+  if (error) throw error;
+  if (!data?.length) throw new Error('Não foi possível remover.');
+}
