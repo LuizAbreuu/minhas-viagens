@@ -166,12 +166,22 @@ export function SobreViagem({ viagem, meuId, aoMudar }: Props) {
       </Cartao>
 
       {souDono && (
-        <Botao
-          titulo="+ Convidar amigo"
-          variante="secundario"
-          disabled={ocupado}
-          onPress={() => router.push({ pathname: '/convidar-amigo', params: { viagem: viagem.id } })}
-        />
+        <View style={styles.convidar}>
+          <Botao
+            titulo="+ Amigo"
+            variante="secundario"
+            style={{ flex: 1 }}
+            disabled={ocupado}
+            onPress={() => router.push({ pathname: '/convidar-amigo', params: { viagem: viagem.id } })}
+          />
+          <Botao
+            titulo="+ Por link"
+            variante="secundario"
+            style={{ flex: 1 }}
+            disabled={ocupado}
+            onPress={() => router.push({ pathname: '/convidar-link', params: { viagem: viagem.id } })}
+          />
+        </View>
       )}
 
       <MensagemErro>{erro}</MensagemErro>
@@ -208,5 +218,6 @@ function nomeDe(p: Participante, meuId: string): string {
 
 const styles = StyleSheet.create({
   sobre: { gap: Spacing.two },
+  convidar: { flexDirection: 'row', gap: Spacing.two },
   participante: { flexDirection: 'row', alignItems: 'center', paddingVertical: Spacing.two },
 });

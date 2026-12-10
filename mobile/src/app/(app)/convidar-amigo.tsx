@@ -1,7 +1,7 @@
 /**
  * Convidar um amigo para a viagem (aba Sobre). Só o dono; o amigo entra na
  * hora com o papel escolhido. Quem não é amigo entra pelo link de convite
- * (próxima entrega). Parâmetro: viagem.
+ * (convidar-link). Parâmetro: viagem.
  */
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
