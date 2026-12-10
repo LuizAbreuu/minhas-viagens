@@ -1,7 +1,7 @@
 /**
  * Detalhe da viagem: cabeçalho, roteiro (trechos e hospedagens), gastos,
- * dicas dos amigos e participantes. O restante de Sobre chega numa próxima
- * entrega. Depois da volta, convida a deixar dicas da cidade.
+ * dicas dos amigos e Sobre (participantes, editar, arquivar, excluir).
+ * Depois da volta, convida a deixar dicas da cidade.
  */
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -10,8 +10,9 @@ import { StyleSheet, View } from 'react-native';
 import { DicasViagem } from '@/components/dicas-viagem';
 import { GastosViagem } from '@/components/gastos-viagem';
 import { LinhaDoTempo } from '@/components/linha-do-tempo';
+import { SobreViagem } from '@/components/sobre-viagem';
 import { ThemedText } from '@/components/themed-text';
-import { Botao, Carregando, Cartao, MensagemErro, Rotulo, Segmentos, Tela } from '@/components/ui';
+import { Botao, Carregando, Cartao, MensagemErro, Segmentos, Tela } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useSessao } from '@/ctx/sessao';
 import { useTheme } from '@/hooks/use-theme';
@@ -24,8 +25,6 @@ import { mensagemDeErro } from '@/lib/supabase';
 import { buscarViagem, type Viagem } from '@/lib/viagens';
 
 type Aba = 'roteiro' | 'gastos' | 'dicas' | 'sobre';
-
-const PAPEL: Record<string, string> = { dono: 'Dono', editor: 'Pode editar', leitor: 'Só visualiza' };
 
 export default function DetalheViagem() {
   const t = useTheme();
@@ -46,22 +45,22 @@ export default function DetalheViagem() {
     setDicas(await listarDicasDaViagem(id));
   }, [id]);
 
-  useFocusEffect(
-    useCallback(() => {
-      Promise.all([buscarViagem(id), listarRoteiro(id), listarGastos(id), listarDicasDaViagem(id)])
-        .then(async ([v, r, g, d]) => {
-          setViagem(v);
-          setRoteiro(r);
-          setGastos(g);
-          setDicas(d);
-          // Convite do fim da viagem: só se ainda não deixei dicas desta cidade
-          if (v && meuId && situacao(v.data_ida, v.data_volta) === 'passada') {
-            setConvidarDica(!(await tenhoDicasNaCidade(meuId, v.cidade.id)));
-          }
-        })
-        .catch((e) => setErro(mensagemDeErro(e)));
-    }, [id, meuId])
-  );
+  const carregar = useCallback(() => {
+    Promise.all([buscarViagem(id), listarRoteiro(id), listarGastos(id), listarDicasDaViagem(id)])
+      .then(async ([v, r, g, d]) => {
+        setViagem(v);
+        setRoteiro(r);
+        setGastos(g);
+        setDicas(d);
+        // Convite do fim da viagem: só se ainda não deixei dicas desta cidade
+        if (v && meuId && situacao(v.data_ida, v.data_volta) === 'passada') {
+          setConvidarDica(!(await tenhoDicasNaCidade(meuId, v.cidade.id)));
+        } else setConvidarDica(false);
+      })
+      .catch((e) => setErro(mensagemDeErro(e)));
+  }, [id, meuId]);
+
+  useFocusEffect(carregar);
 
   if (viagem === undefined && !erro) return <Carregando />;
 
@@ -101,6 +100,11 @@ export default function DetalheViagem() {
           <ThemedText type="smallBold" style={{ color: t.accent, fontSize: 18 }}>
             {contagem(viagem.data_ida, viagem.data_volta)}
           </ThemedText>
+          {viagem.arquivada && (
+            <ThemedText type="small" themeColor="textSecondary">
+              Arquivada · desarquive na aba Sobre
+            </ThemedText>
+          )}
         </View>
 
         <Segmentos
@@ -200,28 +204,7 @@ export default function DetalheViagem() {
 
         {aba === 'gastos' && podeEditar && <Botao titulo="+ Gasto" onPress={novoGasto} />}
 
-        {aba === 'sobre' && (
-          <View style={styles.sobre}>
-            <Rotulo>Participantes</Rotulo>
-            <Cartao>
-              {viagem.participantes.map((p) => (
-                <View key={p.usuario_id} style={styles.participante}>
-                  <ThemedText>
-                    {p.usuario_id === sessao?.user.id ? 'Você' : (p.usuario?.nome?.trim() || 'Participante')}
-                  </ThemedText>
-                  <ThemedText type="small" themeColor="textSecondary">
-                    {PAPEL[p.papel]}
-                  </ThemedText>
-                </View>
-              ))}
-            </Cartao>
-            {meuPapel === 'dono' && (
-              <ThemedText type="small" themeColor="textSecondary">
-                Convidar participantes, editar, arquivar e excluir chegam nas próximas entregas.
-              </ThemedText>
-            )}
-          </View>
-        )}
+        {aba === 'sobre' && meuId && <SobreViagem viagem={viagem} meuId={meuId} aoMudar={carregar} />}
       </Tela>
     </>
   );
@@ -230,7 +213,5 @@ export default function DetalheViagem() {
 const styles = StyleSheet.create({
   cabecalho: { gap: Spacing.one },
   emBreve: { padding: Spacing.four, gap: Spacing.one },
-  sobre: { gap: Spacing.two },
   adicionar: { flexDirection: 'row', gap: Spacing.two },
-  participante: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: Spacing.one },
 });

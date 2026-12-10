@@ -12,6 +12,8 @@ export default function AppLayout() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="nova-viagem" options={{ presentation: 'modal', title: 'Nova viagem' }} />
         <Stack.Screen name="viagem/[id]" options={{ title: '' }} />
+        <Stack.Screen name="editar-viagem" options={{ presentation: 'modal', title: 'Editar viagem' }} />
+        <Stack.Screen name="convidar-amigo" options={{ presentation: 'modal', title: 'Convidar amigo' }} />
         <Stack.Screen name="trecho" options={{ presentation: 'modal', title: 'Trecho' }} />
         <Stack.Screen name="hospedagem" options={{ presentation: 'modal', title: 'Hospedagem' }} />
         <Stack.Screen name="gasto" options={{ presentation: 'modal', title: 'Gasto' }} />
