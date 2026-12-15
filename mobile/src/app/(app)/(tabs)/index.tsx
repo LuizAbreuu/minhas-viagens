@@ -1,11 +1,17 @@
+/**
+ * Início: contagem da próxima viagem e próximos compromissos. Durante a
+ * viagem, mostra também a hospedagem de hoje e o atalho + Gasto.
+ */
 import { useRouter } from 'expo-router';
 import { RefreshControl, StyleSheet, View } from 'react-native';
 
 import { CartaoViagem } from '@/components/cartao-viagem';
+import { ProximosCompromissos } from '@/components/proximos-compromissos';
 import { ThemedText } from '@/components/themed-text';
 import { Botao, Cartao, MensagemErro, Rotulo, TelaAba } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useSessao } from '@/ctx/sessao';
+import { useRoteiro } from '@/hooks/use-roteiro';
 import { useViagens } from '@/hooks/use-viagens';
 import { situacao } from '@/lib/datas';
 
@@ -14,7 +20,7 @@ const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'o
 
 export default function Inicio() {
   const router = useRouter();
-  const { perfil } = useSessao();
+  const { perfil, sessao } = useSessao();
   const { viagens, erro, atualizando, atualizar } = useViagens();
 
   const ativas = (viagens ?? []).filter(
@@ -27,12 +33,21 @@ export default function Inicio() {
     return pa - pb || a.data_ida.localeCompare(b.data_ida);
   });
   const [principal, ...depois] = ordenadas;
+  const { roteiro, erro: erroRoteiro, recarregar } = useRoteiro(principal?.id);
+
+  const emViagem = !!principal && situacao(principal.data_ida, principal.data_volta) === 'em_andamento';
+  const meuPapel = principal?.participantes.find((p) => p.usuario_id === sessao?.user.id)?.papel;
+  const podeEditar = meuPapel === 'dono' || meuPapel === 'editor';
+
+  async function atualizarTudo() {
+    await Promise.all([atualizar(), recarregar()]);
+  }
 
   const hoje = new Date();
   const primeiroNome = perfil?.nome.split(' ')[0] ?? '';
 
   return (
-    <TelaAba refreshControl={<RefreshControl refreshing={atualizando} onRefresh={atualizar} />}>
+    <TelaAba refreshControl={<RefreshControl refreshing={atualizando} onRefresh={atualizarTudo} />}>
       <View>
         <ThemedText type="small" themeColor="textSecondary">
           {DIAS[hoje.getDay()]}, {hoje.getDate()} {MESES[hoje.getMonth()]}
@@ -40,7 +55,7 @@ export default function Inicio() {
         <ThemedText type="subtitle">Olá, {primeiroNome}</ThemedText>
       </View>
 
-      <MensagemErro>{erro}</MensagemErro>
+      <MensagemErro>{erro ?? erroRoteiro}</MensagemErro>
 
       {viagens && !principal && (
         <Cartao style={styles.vazio}>
@@ -55,6 +70,22 @@ export default function Inicio() {
       )}
 
       {principal && <CartaoViagem viagem={principal} destaque />}
+
+      {emViagem && podeEditar && (
+        <Botao
+          titulo="+ Gasto"
+          onPress={() => router.push({ pathname: '/gasto', params: { viagem: principal.id } })}
+        />
+      )}
+
+      {principal && roteiro && (
+        <ProximosCompromissos
+          trechos={roteiro.trechos}
+          hospedagens={roteiro.hospedagens}
+          emViagem={emViagem}
+          aoTocar={() => router.push({ pathname: '/viagem/[id]', params: { id: principal.id } })}
+        />
+      )}
 
       {depois.length > 0 && (
         <View style={styles.secao}>
