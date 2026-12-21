@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 
 import { useSessao } from '@/ctx/sessao';
 import { pegarConvitePendente } from '@/lib/convites';
+import { ouvirNotificacoes, registrarAparelho } from '@/lib/notificacoes';
 
 // Link direto para uma tela (ex.: convite -> viagem) deixa as abas embaixo
 export const unstable_settings = { anchor: '(tabs)' };
@@ -19,11 +20,20 @@ export default function AppLayout() {
     if (codigo) router.push({ pathname: '/convite/[codigo]', params: { codigo } });
   }, [perfilCompleto, router]);
 
+  // Push: mantém o token em dia e abre a viagem do aviso tocado
+  useEffect(() => {
+    if (!perfilCompleto) return;
+    registrarAparelho().catch((e) => console.warn('Push: falha ao registrar o aparelho', e));
+    return ouvirNotificacoes((id) => router.push({ pathname: '/viagem/[id]', params: { id } }));
+  }, [perfilCompleto, router]);
+
   return (
     <Stack screenOptions={{ headerBackButtonDisplayMode: 'minimal' }}>
       <Stack.Protected guard={perfilCompleto}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="nova-viagem" options={{ presentation: 'modal', title: 'Nova viagem' }} />
+        <Stack.Screen name="permitir-notificacoes" options={{ presentation: 'modal', title: 'Lembretes' }} />
+        <Stack.Screen name="notificacoes" options={{ title: 'Notificações' }} />
         <Stack.Screen name="viagem/[id]" options={{ title: '' }} />
         <Stack.Screen name="editar-viagem" options={{ presentation: 'modal', title: 'Editar viagem' }} />
         <Stack.Screen name="convidar-amigo" options={{ presentation: 'modal', title: 'Convidar amigo' }} />

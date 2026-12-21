@@ -12,6 +12,7 @@ import { Botao, Campo, Cartao, MensagemErro, Tela } from '@/components/ui';
 import { useSessao } from '@/ctx/sessao';
 import { rotuloCidade, salvarCidade, type CidadeSugestao } from '@/lib/cidades';
 import { intervalo, mesAno, noites, type DataISO } from '@/lib/datas';
+import { deveExplicarLembretes } from '@/lib/notificacoes';
 import { mensagemDeErro } from '@/lib/supabase';
 import { criarViagem } from '@/lib/viagens';
 
@@ -44,7 +45,9 @@ export default function NovaViagem() {
         dataIda: ida,
         dataVolta: volta,
       });
-      router.replace({ pathname: '/viagem/[id]', params: { id } });
+      if (await deveExplicarLembretes().catch(() => false)) {
+        router.replace({ pathname: '/permitir-notificacoes', params: { viagem: id } });
+      } else router.replace({ pathname: '/viagem/[id]', params: { id } });
     } catch (e) {
       setErro(mensagemDeErro(e));
       setCriando(false);

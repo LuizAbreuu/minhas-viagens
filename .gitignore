@@ -7,3 +7,7 @@ dist/
 *.log
 .DS_Store
 Thumbs.db
+
+# Chave privada do Firebase (envio de push); só vai para o Expo
+*firebase-adminsdk*.json
+*service-account*.json

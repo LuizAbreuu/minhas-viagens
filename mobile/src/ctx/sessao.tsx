@@ -1,6 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 import { createContext, use, useCallback, useEffect, useState, type PropsWithChildren } from 'react';
 
+import { esquecerAparelho } from '@/lib/notificacoes';
 import { supabase } from '@/lib/supabase';
 
 export type Perfil = {
@@ -73,6 +74,8 @@ export function SessaoProvider({ children }: PropsWithChildren) {
   const recarregarPerfil = useCallback(() => carregarPerfil(sessao), [carregarPerfil, sessao]);
 
   const sair = useCallback(async () => {
+    // Antes do signOut: apagar o aparelho exige a sessão
+    await esquecerAparelho().catch((e) => console.warn('Push: falha ao esquecer o aparelho', e));
     await supabase.auth.signOut();
   }, []);
 
