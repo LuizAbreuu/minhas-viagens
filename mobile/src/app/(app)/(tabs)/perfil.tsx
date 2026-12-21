@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { Alert, StyleSheet } from 'react-native';
 
 import { CodigoAmigo } from '@/components/codigo-amigo';
@@ -7,6 +8,7 @@ import { Spacing } from '@/constants/theme';
 import { useSessao } from '@/ctx/sessao';
 
 export default function Perfil() {
+  const router = useRouter();
   const { perfil, sair } = useSessao();
 
   function confirmarSaida() {
@@ -26,8 +28,9 @@ export default function Perfil() {
         <ThemedText>{perfil?.email}</ThemedText>
       </Cartao>
       <CodigoAmigo />
+      <Botao titulo="Notificações" variante="secundario" onPress={() => router.push('/notificacoes')} />
       <ThemedText type="small" themeColor="textSecondary">
-        Editar perfil, notificações e meus dados (LGPD) chegam nas próximas entregas.
+        Editar perfil e meus dados (LGPD) chegam nas próximas entregas.
       </ThemedText>
       <Botao titulo="Sair" variante="secundario" onPress={confirmarSaida} />
     </TelaAba>
