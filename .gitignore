@@ -8,6 +8,9 @@ dist/
 .DS_Store
 Thumbs.db
 
+# Configuração do Firebase no Android; no EAS vem da variável GOOGLE_SERVICES_JSON
+google-services.json
+
 # Chave privada do Firebase (envio de push); só vai para o Expo
 *firebase-adminsdk*.json
 *service-account*.json
