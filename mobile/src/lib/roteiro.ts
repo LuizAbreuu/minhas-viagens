@@ -17,6 +17,12 @@ export const TIPOS_TRECHO: { valor: TipoTrecho; rotulo: string }[] = [
   { valor: 'outro', rotulo: 'Outro' },
 ];
 
+/** "Voo para Lisboa" · "Ônibus para Santos" */
+export function tituloTrecho(t: Pick<Trecho, 'tipo' | 'destino'>): string {
+  const nomes: Record<TipoTrecho, string> = { aviao: 'Voo', onibus: 'Ônibus', carro: 'Carro', trem: 'Trem', outro: 'Trajeto' };
+  return `${nomes[t.tipo]} para ${t.destino.nome}`;
+}
+
 /** Que tipo de terminal faz sentido para cada transporte (carro/outro: nenhum). */
 export const TERMINAL_DO_TIPO: Record<TipoTrecho, TipoTerminal | null> = {
   aviao: 'aeroporto',

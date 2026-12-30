@@ -66,14 +66,18 @@ export function Conversao({
   data,
   cotacaoTexto,
   aoMudarCotacao,
+  cor,
 }: {
   valorTexto: string;
   moeda: string;
   data: DataISO | null;
   cotacaoTexto: string;
   aoMudarCotacao: (s: string) => void;
+  /** Cor do texto, quando fica sobre uma superfície escura */
+  cor?: string;
 }) {
   const t = useTheme();
+  const estilo = cor ? { color: cor } : undefined;
   const { cotacao, carregando, falhou } = useCotacao(moeda, data);
   if (moeda === 'BRL') return null;
 
@@ -83,15 +87,15 @@ export function Conversao({
   if (!manual) {
     if (!data) {
       return (
-        <ThemedText type="small" themeColor="textSecondary">
+        <ThemedText type="small" themeColor="textSecondary" style={estilo}>
           Escolha a data para ver a cotação.
         </ThemedText>
       );
     }
-    if (carregando) return <ActivityIndicator color={t.accent} style={{ alignSelf: 'flex-start' }} />;
+    if (carregando) return <ActivityIndicator color={cor ?? t.accent} style={{ alignSelf: 'flex-start' }} />;
     if (!cotacao) return null;
     return (
-      <ThemedText type="small" themeColor="textSecondary">
+      <ThemedText type="small" themeColor="textSecondary" style={estilo}>
         {valor != null ? `≈ ${formatarBRL(paraReais(valor, cotacao.cotacao))} · ` : ''}
         PTAX de {diaMes(cotacao.data)} (1 {moeda} = {formatarBRL(cotacao.cotacao)})
       </ThemedText>
@@ -101,13 +105,13 @@ export function Conversao({
   const c = lerCotacao(cotacaoTexto);
   return (
     <View style={{ gap: Spacing.one }}>
-      <ThemedText type="small" themeColor="textSecondary">
+      <ThemedText type="small" themeColor="textSecondary" style={estilo}>
         {falhou
           ? 'Não foi possível buscar a PTAX agora. Informe a cotação que você pagou:'
           : `O Banco Central não publica PTAX para ${moeda}. Informe a cotação que você pagou:`}
       </ThemedText>
       <View style={styles.linha}>
-        <ThemedText type="smallBold">1 {moeda} = R$</ThemedText>
+        <ThemedText type="smallBold" style={estilo}>1 {moeda} = R$</ThemedText>
         <Campo
           value={cotacaoTexto}
           onChangeText={aoMudarCotacao}
@@ -118,7 +122,7 @@ export function Conversao({
         />
       </View>
       {valor != null && c != null && (
-        <ThemedText type="small" themeColor="textSecondary">
+        <ThemedText type="small" themeColor="textSecondary" style={estilo}>
           ≈ {formatarBRL(paraReais(valor, c))}
         </ThemedText>
       )}

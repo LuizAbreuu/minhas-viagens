@@ -5,13 +5,14 @@
  */
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import { CampoMoeda, Conversao, resolverCotacao } from '@/components/campo-moeda';
 import { CampoData, Secao } from '@/components/campos-roteiro';
+import { Icone } from '@/components/icone';
 import { ThemedText } from '@/components/themed-text';
 import { Botao, Campo, Carregando, Chips, Contador, MensagemErro, Tela } from '@/components/ui';
-import { Spacing } from '@/constants/theme';
+import { Fonts, Marinho, Radius, Spacing } from '@/constants/theme';
 import { useSessao } from '@/ctx/sessao';
 import { paraReais } from '@/lib/cambio';
 import { hojeISO, somarDias, type DataISO } from '@/lib/datas';
@@ -65,6 +66,7 @@ function FormGasto({ viagem, gasto }: { viagem: Viagem; gasto: Gasto | null }) {
 
   const [valorTexto, setValorTexto] = useState(valorParaCampo(gasto?.valor ?? null));
   const [moeda, setMoeda] = useState(gasto?.moeda ?? 'BRL');
+  const [trocandoMoeda, setTrocandoMoeda] = useState(false);
   const [cotacaoTexto, setCotacaoTexto] = useState(cotacaoParaCampo(gasto?.cotacao ?? null));
   const [categoria, setCategoria] = useState<Categoria | null>(gasto?.categoria ?? null);
   const [data, setData] = useState<DataISO | null>(gasto?.data_compra ?? hojeISO());
@@ -152,28 +154,64 @@ function FormGasto({ viagem, gasto }: { viagem: Viagem; gasto: Gasto | null }) {
 
   return (
     <Tela>
-      <View style={styles.valor}>
-        <ThemedText type="smallBold" themeColor="textSecondary" style={{ fontSize: 24 }}>
-          {moeda === 'BRL' ? 'R$' : moeda}
+      <View>
+        <ThemedText type="sobrelinha" themeColor="ferrugem">
+          {viagem.nome}
         </ThemedText>
-        <Campo
-          value={valorTexto}
-          onChangeText={setValorTexto}
-          placeholder="0,00"
-          keyboardType="decimal-pad"
-          autoFocus={!gasto}
-          style={styles.campoValor}
-          accessibilityLabel="Valor"
+        <ThemedText type="subtitle" accessibilityRole="header">
+          {gasto ? 'Editar gasto' : 'Registrar gasto'}
+        </ThemedText>
+      </View>
+
+      <View style={styles.cartaoValor}>
+        <ThemedText type="sobrelinha" style={{ color: Marinho.textoSuave }}>
+          Valor
+        </ThemedText>
+        <View style={styles.valor}>
+          <ThemedText style={styles.simbolo}>{moeda === 'BRL' ? 'R$' : moeda}</ThemedText>
+          <Campo
+            value={valorTexto}
+            onChangeText={setValorTexto}
+            placeholder="0,00"
+            placeholderTextColor={Marinho.textoSuave}
+            selectionColor={Marinho.textoSuave}
+            keyboardType="decimal-pad"
+            autoFocus={!gasto}
+            style={styles.campoValor}
+            accessibilityLabel="Valor"
+          />
+          <Pressable
+            onPress={() => setTrocandoMoeda((x) => !x)}
+            accessibilityRole="button"
+            accessibilityLabel={`Moeda: ${moeda}`}
+            accessibilityHint="Mostra as moedas"
+            accessibilityState={{ expanded: trocandoMoeda }}
+            hitSlop={6}
+            style={({ pressed }) => [styles.moeda, { opacity: pressed ? 0.8 : 1 }]}>
+            <ThemedText type="smallBold" style={{ color: Marinho.fundo }}>
+              {moeda}
+            </ThemedText>
+            <Icone nome="abaixo" tamanho={18} cor={Marinho.fundo} />
+          </Pressable>
+        </View>
+        <Conversao
+          valorTexto={valorTexto}
+          moeda={moeda}
+          data={data}
+          cotacaoTexto={cotacaoTexto}
+          aoMudarCotacao={setCotacaoTexto}
+          cor={Marinho.texto}
         />
       </View>
-      <CampoMoeda moeda={moeda} aoMudar={setMoeda} />
-      <Conversao
-        valorTexto={valorTexto}
-        moeda={moeda}
-        data={data}
-        cotacaoTexto={cotacaoTexto}
-        aoMudarCotacao={setCotacaoTexto}
-      />
+      {trocandoMoeda && (
+        <CampoMoeda
+          moeda={moeda}
+          aoMudar={(m) => {
+            setMoeda(m);
+            setTrocandoMoeda(false);
+          }}
+        />
+      )}
 
       <Secao titulo="Categoria">
         <Chips opcoes={CATEGORIAS} valor={categoria} aoMudar={setCategoria} />
@@ -202,7 +240,9 @@ function FormGasto({ viagem, gasto }: { viagem: Viagem; gasto: Gasto | null }) {
       )}
 
       <View style={styles.linha}>
-        <ThemedText style={{ flex: 1 }}>Cobre quantas pessoas</ThemedText>
+        <ThemedText type="smallBold" style={{ flex: 1, fontSize: 13 }}>
+          Cobre quantas pessoas?
+        </ThemedText>
         <Contador valor={qtd} aoMudar={setQtd} rotulo="pessoas" />
       </View>
 
@@ -215,6 +255,7 @@ function FormGasto({ viagem, gasto }: { viagem: Viagem; gasto: Gasto | null }) {
         />
       </Secao>
 
+      <View style={{ flex: 1 }} />
       <MensagemErro>{erro}</MensagemErro>
       <Botao titulo={gasto ? 'Salvar alterações' : 'Salvar gasto'} onPress={salvar} carregando={salvando} />
       {gasto && <Botao titulo="Excluir gasto" variante="texto" onPress={confirmarExclusao} />}
@@ -224,6 +265,26 @@ function FormGasto({ viagem, gasto }: { viagem: Viagem; gasto: Gasto | null }) {
 
 const styles = StyleSheet.create({
   valor: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
-  campoValor: { flex: 1, fontSize: 32, minHeight: 64, fontWeight: '600' },
+  cartaoValor: { backgroundColor: Marinho.fundo, borderRadius: Radius.lg, padding: Spacing.three, gap: Spacing.one },
+  simbolo: { color: Marinho.texto, fontFamily: Fonts.forte, fontSize: 28, lineHeight: 36 },
+  campoValor: {
+    flex: 1,
+    minWidth: 0,
+    paddingHorizontal: 0,
+    borderWidth: 0,
+    backgroundColor: 'transparent',
+    color: Marinho.texto,
+    fontFamily: Fonts.forte,
+    fontSize: 34,
+  },
+  moeda: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.one,
+    minHeight: 36,
+    paddingHorizontal: 12,
+    borderRadius: Radius.sm,
+    backgroundColor: Marinho.texto,
+  },
   linha: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
 });

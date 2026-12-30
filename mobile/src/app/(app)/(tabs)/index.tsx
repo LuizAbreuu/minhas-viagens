@@ -8,15 +8,14 @@ import { RefreshControl, StyleSheet, View } from 'react-native';
 import { CartaoViagem } from '@/components/cartao-viagem';
 import { ProximosCompromissos } from '@/components/proximos-compromissos';
 import { ThemedText } from '@/components/themed-text';
-import { Botao, Cartao, MensagemErro, Rotulo, TelaAba } from '@/components/ui';
+import { Avatar, Botao, Cartao, MensagemErro, TelaAba } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useSessao } from '@/ctx/sessao';
 import { useRoteiro } from '@/hooks/use-roteiro';
 import { useViagens } from '@/hooks/use-viagens';
-import { situacao } from '@/lib/datas';
+import { MESES_LONGOS, situacao } from '@/lib/datas';
 
-const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
-const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+const DIAS = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
 
 export default function Inicio() {
   const router = useRouter();
@@ -48,18 +47,23 @@ export default function Inicio() {
 
   return (
     <TelaAba refreshControl={<RefreshControl refreshing={atualizando} onRefresh={atualizarTudo} />}>
-      <View>
-        <ThemedText type="small" themeColor="textSecondary">
-          {DIAS[hoje.getDay()]}, {hoje.getDate()} {MESES[hoje.getMonth()]}
-        </ThemedText>
-        <ThemedText type="subtitle">Olá, {primeiroNome}</ThemedText>
+      <View style={styles.topo}>
+        <View style={{ flex: 1 }}>
+          <ThemedText type="sobrelinha" themeColor="textSecondary">
+            {DIAS[hoje.getDay()]}, {hoje.getDate()} de {MESES_LONGOS[hoje.getMonth()]}
+          </ThemedText>
+          <ThemedText type="subtitle" accessibilityRole="header">
+            Olá, {primeiroNome}
+          </ThemedText>
+        </View>
+        <Avatar nome={perfil?.nome ?? ''} tamanho={46} />
       </View>
 
       <MensagemErro>{erro ?? erroRoteiro}</MensagemErro>
 
       {viagens && !principal && (
         <Cartao style={styles.vazio}>
-          <ThemedText type="smallBold" style={{ fontSize: 18 }}>
+          <ThemedText type="secao">
             Nenhuma viagem programada
           </ThemedText>
           <ThemedText themeColor="textSecondary">
@@ -69,7 +73,7 @@ export default function Inicio() {
         </Cartao>
       )}
 
-      {principal && <CartaoViagem viagem={principal} destaque />}
+      {principal && <CartaoViagem viagem={principal} variante="destaque" />}
 
       {emViagem && podeEditar && (
         <Botao
@@ -89,9 +93,8 @@ export default function Inicio() {
 
       {depois.length > 0 && (
         <View style={styles.secao}>
-          <Rotulo>Depois</Rotulo>
           {depois.map((v) => (
-            <CartaoViagem key={v.id} viagem={v} />
+            <CartaoViagem key={v.id} viagem={v} prefixo="Depois" />
           ))}
         </View>
       )}
@@ -104,6 +107,7 @@ export default function Inicio() {
 }
 
 const styles = StyleSheet.create({
+  topo: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   vazio: { padding: Spacing.four, gap: Spacing.three },
   secao: { gap: Spacing.two },
 });

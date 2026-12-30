@@ -6,8 +6,8 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { Cartao, Rotulo } from '@/components/ui';
-import { Radius, Spacing } from '@/constants/theme';
+import { Cartao, TituloSecao } from '@/components/ui';
+import { Fonts, Marinho, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { diaMes } from '@/lib/datas';
 import { formatarBRL, formatarInteiro, formatarMoeda } from '@/lib/dinheiro';
@@ -29,11 +29,11 @@ export function GastosViagem({ viagem, gastos, meuId, aoTocar }: Props) {
 
   return (
     <View style={styles.caixa}>
-      <Cartao style={styles.resumo}>
-        <ThemedText type="small" themeColor="textSecondary">
+      <View style={styles.resumo}>
+        <ThemedText type="sobrelinha" style={{ color: Marinho.textoSuave }}>
           Total da viagem
         </ThemedText>
-        <ThemedText type="subtitle" style={{ fontSize: 30, lineHeight: 38 }}>
+        <ThemedText style={styles.total} numberOfLines={1} adjustsFontSizeToFit>
           {formatarBRL(r.total)}
         </ThemedText>
         <View style={styles.numeros}>
@@ -44,40 +44,42 @@ export function GastosViagem({ viagem, gastos, meuId, aoTocar }: Props) {
           />
         </View>
         {r.milhas > 0 && (
-          <ThemedText type="small" themeColor="textSecondary">
+          <ThemedText type="small" style={{ color: Marinho.textoSuave }}>
             Inclui {formatarInteiro(r.milhas)} milhas/pontos; o total conta só as taxas pagas.
           </ThemedText>
         )}
-      </Cartao>
+      </View>
 
       {r.porCategoria.length > 0 && (
         <View style={styles.secao}>
-          <Rotulo>Por categoria</Rotulo>
-          {r.porCategoria.map((c) => (
-            <View key={c.categoria} style={styles.categoria}>
-              <View style={styles.linha}>
-                <ThemedText type="small" style={{ flex: 1 }}>
-                  {rotuloCategoria(c.categoria)}
-                </ThemedText>
-                <ThemedText type="smallBold">{formatarBRL(c.total)}</ThemedText>
+          <TituloSecao>Por categoria</TituloSecao>
+          <Cartao style={{ gap: Spacing.two + 4 }}>
+            {r.porCategoria.map((c, i) => (
+              <View key={c.categoria} style={styles.categoria}>
+                <View style={styles.linha}>
+                  <ThemedText type="small" style={{ flex: 1 }}>
+                    {rotuloCategoria(c.categoria)}
+                  </ThemedText>
+                  <ThemedText type="smallBold">{formatarBRL(c.total)}</ThemedText>
+                </View>
+                <View style={[styles.trilho, { backgroundColor: t.areia }]}>
+                  <View
+                    style={[
+                      styles.barra,
+                      { backgroundColor: [t.accent, t.azulForte, t.pessego][i % 3], width: `${maior > 0 ? Math.max(2, (c.total / maior) * 100) : 0}%` },
+                    ]}
+                  />
+                </View>
               </View>
-              <View style={[styles.trilho, { backgroundColor: t.backgroundSelected }]}>
-                <View
-                  style={[
-                    styles.barra,
-                    { backgroundColor: t.accent, width: `${maior > 0 ? Math.max(2, (c.total / maior) * 100) : 0}%` },
-                  ]}
-                />
-              </View>
-            </View>
-          ))}
+            ))}
+          </Cartao>
         </View>
       )}
 
       {gastos.length > 0 && (
         <View style={styles.secao}>
-          <Rotulo>Gastos</Rotulo>
-          <Cartao style={{ paddingVertical: 0 }}>
+          <TituloSecao>Lançamentos</TituloSecao>
+          <Cartao style={{ paddingVertical: 0, gap: 0 }}>
             {gastos.map((g, i) => (
               <ItemGasto
                 key={g.id}
@@ -98,11 +100,11 @@ export function GastosViagem({ viagem, gastos, meuId, aoTocar }: Props) {
 function Numero({ rotulo, valor }: { rotulo: string; valor: string }) {
   return (
     <View style={{ flex: 1 }}>
-      <ThemedText type="smallBold" style={{ fontSize: 17 }}>
-        {valor}
-      </ThemedText>
-      <ThemedText type="small" themeColor="textSecondary">
+      <ThemedText type="small" style={{ color: Marinho.textoSuave }}>
         {rotulo}
+      </ThemedText>
+      <ThemedText type="smallBold" style={{ color: Marinho.texto, fontSize: 15, lineHeight: 20 }}>
+        {valor}
       </ThemedText>
     </View>
   );
@@ -131,7 +133,7 @@ function ItemGasto({
   ].filter(Boolean);
 
   const conteudo = (
-    <View style={[styles.item, !primeiro && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: t.border }]}>
+    <View style={[styles.item, !primeiro && { borderTopWidth: 1, borderColor: t.border }]}>
       <View style={{ flex: 1, gap: 2 }}>
         <ThemedText type="smallBold">
           {rotuloCategoria(g.categoria)}
@@ -176,12 +178,13 @@ function ItemGasto({
 
 const styles = StyleSheet.create({
   caixa: { gap: Spacing.four },
-  resumo: { gap: Spacing.two, padding: Spacing.three },
+  resumo: { gap: Spacing.two, padding: Spacing.three, borderRadius: Radius.lg, backgroundColor: Marinho.fundo },
+  total: { color: Marinho.texto, fontFamily: Fonts.forte, fontSize: 34, lineHeight: 42 },
   numeros: { flexDirection: 'row', gap: Spacing.three },
   secao: { gap: Spacing.two },
   categoria: { gap: Spacing.one },
   linha: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
-  trilho: { height: 8, borderRadius: Radius.pill, overflow: 'hidden' },
-  barra: { height: 8, borderRadius: Radius.pill },
+  trilho: { height: 4, borderRadius: Radius.pill, overflow: 'hidden' },
+  barra: { height: 4, borderRadius: Radius.pill },
   item: { flexDirection: 'row', gap: Spacing.three, paddingVertical: Spacing.three, alignItems: 'flex-start' },
 });

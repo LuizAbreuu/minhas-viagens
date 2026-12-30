@@ -7,10 +7,11 @@
  */
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 
+import { Icone, IconeCaixa } from '@/components/icone';
 import { ThemedText } from '@/components/themed-text';
-import { Botao, Cartao, MensagemErro, Rotulo } from '@/components/ui';
+import { Avatar, Botao, Cartao, CartaoLista, Linha, MensagemErro, Pilula, TituloSecao } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { mensagemDeErro } from '@/lib/supabase';
@@ -129,53 +130,42 @@ export function SobreViagem({ viagem, meuId, aoMudar }: Props) {
 
   return (
     <View style={styles.sobre}>
-      {viagem.observacoes ? (
-        <>
-          <Rotulo>Observações</Rotulo>
-          <Cartao>
-            <ThemedText>{viagem.observacoes}</ThemedText>
-          </Cartao>
-        </>
-      ) : null}
-
-      <Rotulo>Participantes</Rotulo>
-      <Cartao>
+      <TituloSecao detalhe={`${participantes.length} ${participantes.length === 1 ? 'pessoa' : 'pessoas'}`}>
+        Participantes
+      </TituloSecao>
+      <CartaoLista>
         {participantes.map((p) => {
           const gerenciavel = souDono && p.papel !== 'dono';
           return (
-            <Pressable
+            <Linha
               key={p.usuario_id}
+              inicio={<Avatar nome={p.usuario?.nome?.trim() || nomeDe(p, meuId)} />}
+              titulo={nomeDe(p, meuId)}
               onPress={gerenciavel ? () => gerenciar(p) : undefined}
-              disabled={!gerenciavel || ocupado}
-              accessibilityRole={gerenciavel ? 'button' : undefined}
+              disabled={ocupado}
               accessibilityHint={gerenciavel ? 'Trocar papel ou remover' : undefined}
-              style={({ pressed }) => [styles.participante, pressed && { opacity: 0.6 }]}
-            >
-              <ThemedText style={{ flex: 1 }}>{nomeDe(p, meuId)}</ThemedText>
-              <ThemedText type="small" themeColor="textSecondary">
-                {PAPEL[p.papel]}
-              </ThemedText>
-              {gerenciavel && (
-                <ThemedText type="smallBold" style={{ color: t.accent }}>
-                  {'  ›'}
-                </ThemedText>
-              )}
-            </Pressable>
+              fim={
+                <>
+                  <Pilula>{PAPEL[p.papel]}</Pilula>
+                  {gerenciavel && <Icone nome="avancar" />}
+                </>
+              }
+            />
           );
         })}
-      </Cartao>
+      </CartaoLista>
 
       {souDono && (
         <View style={styles.convidar}>
           <Botao
-            titulo="+ Amigo"
+            titulo="Convidar amigo"
             variante="secundario"
             style={{ flex: 1 }}
             disabled={ocupado}
             onPress={() => router.push({ pathname: '/convidar-amigo', params: { viagem: viagem.id } })}
           />
           <Botao
-            titulo="+ Por link"
+            titulo="Convidar por link"
             variante="secundario"
             style={{ flex: 1 }}
             disabled={ocupado}
@@ -184,30 +174,50 @@ export function SobreViagem({ viagem, meuId, aoMudar }: Props) {
         </View>
       )}
 
+      {viagem.observacoes ? (
+        <Cartao style={{ backgroundColor: t.areia, borderColor: t.areia }}>
+          <ThemedText type="smallBold">Observações</ThemedText>
+          <ThemedText themeColor="textSecondary" style={styles.observacoes}>
+            {viagem.observacoes}
+          </ThemedText>
+        </Cartao>
+      ) : null}
+
       <MensagemErro>{erro}</MensagemErro>
 
-      {podeEditar && (
-        <Botao
-          titulo="Editar viagem"
-          variante="secundario"
-          disabled={ocupado}
-          onPress={() => router.push({ pathname: '/editar-viagem', params: { id: viagem.id } })}
-        />
-      )}
-
-      {souDono ? (
-        <>
-          <Botao
+      <CartaoLista>
+        {podeEditar && (
+          <Linha
+            inicio={<IconeCaixa nome="editar" />}
+            titulo="Editar viagem"
+            disabled={ocupado}
+            onPress={() => router.push({ pathname: '/editar-viagem', params: { id: viagem.id } })}
+          />
+        )}
+        {souDono && (
+          <Linha
+            inicio={<IconeCaixa nome="arquivar" fundo="areia" />}
             titulo={viagem.arquivada ? 'Desarquivar viagem' : 'Arquivar viagem'}
-            variante="texto"
             disabled={ocupado}
             onPress={arquivar}
           />
-          <Botao titulo="Excluir viagem" variante="texto" disabled={ocupado} onPress={excluir} />
-        </>
-      ) : (
-        <Botao titulo="Sair da viagem" variante="texto" disabled={ocupado} onPress={sair} />
-      )}
+        )}
+        {souDono ? (
+          <Linha
+            inicio={<IconeCaixa nome="excluir" fundo="pessego" />}
+            titulo="Excluir viagem"
+            disabled={ocupado}
+            onPress={excluir}
+          />
+        ) : (
+          <Linha
+            inicio={<IconeCaixa nome="sair" fundo="areia" />}
+            titulo="Sair da viagem"
+            disabled={ocupado}
+            onPress={sair}
+          />
+        )}
+      </CartaoLista>
     </View>
   );
 }
@@ -217,7 +227,7 @@ function nomeDe(p: Participante, meuId: string): string {
 }
 
 const styles = StyleSheet.create({
-  sobre: { gap: Spacing.two },
+  sobre: { gap: Spacing.three },
   convidar: { flexDirection: 'row', gap: Spacing.two },
-  participante: { flexDirection: 'row', alignItems: 'center', paddingVertical: Spacing.two },
+  observacoes: { fontSize: 13, lineHeight: 18 },
 });
