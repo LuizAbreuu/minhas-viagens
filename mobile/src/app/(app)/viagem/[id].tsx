@@ -7,17 +7,17 @@ import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-rou
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { Capa } from '@/components/capa';
 import { DicasViagem } from '@/components/dicas-viagem';
 import { GastosViagem } from '@/components/gastos-viagem';
 import { LinhaDoTempo } from '@/components/linha-do-tempo';
 import { SobreViagem } from '@/components/sobre-viagem';
 import { ThemedText } from '@/components/themed-text';
-import { Botao, Carregando, Cartao, MensagemErro, Segmentos, Tela } from '@/components/ui';
-import { Spacing } from '@/constants/theme';
+import { Botao, Carregando, Cartao, MensagemErro, Pilula, Segmentos, Tela } from '@/components/ui';
+import { Marinho, Spacing } from '@/constants/theme';
 import { useSessao } from '@/ctx/sessao';
-import { useTheme } from '@/hooks/use-theme';
 import { rotuloCidade } from '@/lib/cidades';
-import { contagem, intervalo, noites, situacao } from '@/lib/datas';
+import { capitalizar, contagem, intervalo, rotuloNoites, situacao } from '@/lib/datas';
 import { listarDicasDaViagem, tenhoDicasNaCidade, type DicaDaViagem } from '@/lib/dicas';
 import { listarGastos, type Gasto } from '@/lib/gastos';
 import { listarRoteiro, type Hospedagem, type Trecho } from '@/lib/roteiro';
@@ -27,7 +27,6 @@ import { buscarViagem, type Viagem } from '@/lib/viagens';
 type Aba = 'roteiro' | 'gastos' | 'dicas' | 'sobre';
 
 export default function DetalheViagem() {
-  const t = useTheme();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { sessao } = useSessao();
@@ -72,7 +71,6 @@ export default function DetalheViagem() {
     );
   }
 
-  const n = noites(viagem.data_ida, viagem.data_volta);
   const meuPapel = viagem.participantes.find((p) => p.usuario_id === sessao?.user.id)?.papel;
   const podeEditar = meuPapel === 'dono' || meuPapel === 'editor';
   const roteiroVazio = !!roteiro && roteiro.trechos.length === 0 && roteiro.hospedagens.length === 0;
@@ -89,23 +87,26 @@ export default function DetalheViagem() {
 
   return (
     <>
-      <Stack.Screen options={{ title: viagem.cidade.nome }} />
+      <Stack.Screen options={{ title: 'Detalhe da viagem' }} />
       <Tela>
-        <View style={styles.cabecalho}>
-          <ThemedText type="subtitle">{viagem.nome}</ThemedText>
-          <ThemedText themeColor="textSecondary">
-            {rotuloCidade(viagem.cidade)} · {intervalo(viagem.data_ida, viagem.data_volta)}
-            {n > 0 ? ` · ${n} ${n === 1 ? 'noite' : 'noites'}` : ''}
+        <Capa
+          altura={168}
+          topo={
+            <Pilula tom="pessego">{capitalizar(contagem(viagem.data_ida, viagem.data_volta))}</Pilula>
+          }>
+          <ThemedText type="subtitle" style={styles.nome} accessibilityRole="header">
+            {viagem.nome}
           </ThemedText>
-          <ThemedText type="smallBold" style={{ color: t.accent, fontSize: 18 }}>
-            {contagem(viagem.data_ida, viagem.data_volta)}
+          <ThemedText style={styles.dados}>
+            {rotuloCidade(viagem.cidade)} · {intervalo(viagem.data_ida, viagem.data_volta)} ·{' '}
+            {rotuloNoites(viagem.data_ida, viagem.data_volta)}
           </ThemedText>
           {viagem.arquivada && (
-            <ThemedText type="small" themeColor="textSecondary">
+            <ThemedText type="small" style={{ color: Marinho.textoSuave }}>
               Arquivada · desarquive na aba Sobre
             </ThemedText>
           )}
-        </View>
+        </Capa>
 
         <Segmentos
           opcoes={[
@@ -211,7 +212,8 @@ export default function DetalheViagem() {
 }
 
 const styles = StyleSheet.create({
-  cabecalho: { gap: Spacing.one },
+  nome: { color: Marinho.texto, fontSize: 36, lineHeight: 40 },
+  dados: { color: Marinho.texto, fontSize: 13, lineHeight: 18 },
   emBreve: { padding: Spacing.four, gap: Spacing.one },
   adicionar: { flexDirection: 'row', gap: Spacing.two },
 });

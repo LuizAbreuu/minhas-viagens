@@ -3,10 +3,11 @@
  * nas pontas de um trecho.
  */
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
+import { Icone, IconeCaixa } from '@/components/icone';
 import { ThemedText } from '@/components/themed-text';
-import { Campo, MensagemErro } from '@/components/ui';
+import { Campo, CartaoLista, Linha, MensagemErro } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { buscarCidades, type CidadeSugestao } from '@/lib/cidades';
@@ -70,26 +71,34 @@ export function BuscaCidade({
           autoCorrect={false}
           returnKeyType="search"
           accessibilityLabel={rotuloAcessivel}
+          style={{ paddingLeft: 44 }}
         />
+        <View style={styles.lupa} pointerEvents="none">
+          <Icone nome="buscar" />
+        </View>
         {buscando && <ActivityIndicator style={styles.spinner} color={t.accent} />}
       </View>
       <MensagemErro>{erro}</MensagemErro>
 
-      <View>
-        {resultados.map((c) => (
-          <Pressable
-            key={c.placeIdExterno}
-            onPress={() => aoEscolher(c)}
-            accessibilityRole="button"
-            style={({ pressed }) => [styles.resultado, { borderColor: t.border, opacity: pressed ? 0.6 : 1 }]}>
-            <ThemedText type="smallBold" style={{ fontSize: 17 }}>
-              {c.nome}
+      <View style={styles.caixa}>
+        {resultados.length > 0 && (
+          <>
+            <ThemedText type="sobrelinha" themeColor="textSecondary">
+              Destinos encontrados
             </ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">
-              {[c.estado, c.pais].filter(Boolean).join(', ')}
-            </ThemedText>
-          </Pressable>
-        ))}
+            <CartaoLista>
+              {resultados.map((c) => (
+                <Linha
+                  key={c.placeIdExterno}
+                  inicio={<IconeCaixa nome="local" />}
+                  titulo={c.nome}
+                  detalhe={[c.estado, c.pais].filter(Boolean).join(', ')}
+                  onPress={() => aoEscolher(c)}
+                />
+              ))}
+            </CartaoLista>
+          </>
+        )}
         {!buscando && textoValido && resultados.length === 0 && !erro && (
           <ThemedText themeColor="textSecondary">
             Nenhuma cidade encontrada. Tente o nome completo, sem apelidos.
@@ -102,6 +111,6 @@ export function BuscaCidade({
 
 const styles = StyleSheet.create({
   caixa: { gap: Spacing.two },
-  resultado: { paddingVertical: Spacing.three, borderBottomWidth: StyleSheet.hairlineWidth, gap: 2 },
+  lupa: { position: 'absolute', left: 14, top: 0, bottom: 0, justifyContent: 'center' },
   spinner: { position: 'absolute', right: Spacing.three, top: 15 },
 });

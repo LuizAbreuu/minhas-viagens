@@ -6,10 +6,11 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Icone } from '@/components/icone';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { DIAS_SEMANA_CURTOS, MESES_LONGOS, deISO, hojeISO, paraISO, type DataISO } from '@/lib/datas';
+import { DIAS_SEMANA_CURTOS, MESES_LONGOS, capitalizar, deISO, hojeISO, paraISO, type DataISO } from '@/lib/datas';
 
 type Props = {
   ida: DataISO | null;
@@ -36,28 +37,28 @@ export function CalendarioIntervalo({ ida, volta, aoMudar }: Props) {
   const primeiro = new Date(mes.ano, mes.mes, 1);
   const diasNoMes = new Date(mes.ano, mes.mes + 1, 0).getDate();
   const celulas: (DataISO | null)[] = [
-    ...Array<null>(primeiro.getDay()).fill(null),
+    ...Array<null>((primeiro.getDay() + 6) % 7).fill(null),
     ...Array.from({ length: diasNoMes }, (_, i) => paraISO(new Date(mes.ano, mes.mes, i + 1))),
   ];
   while (celulas.length % 7) celulas.push(null);
 
   return (
-    <View style={styles.caixa}>
+    <View style={[styles.caixa, { backgroundColor: t.backgroundElement, borderColor: t.border }]}>
       <View style={styles.cabecalho}>
-        <Pressable onPress={() => mudarMes(-1)} accessibilityLabel="Mês anterior" hitSlop={12} style={styles.seta}>
-          <ThemedText type="smallBold" style={{ color: t.accent, fontSize: 20 }}>‹</ThemedText>
+        <Pressable onPress={() => mudarMes(-1)} accessibilityLabel="Mês anterior" hitSlop={12} style={[styles.seta, { backgroundColor: t.areia }]}>
+          <Icone nome="esquerda" tamanho={18} />
         </Pressable>
         <ThemedText type="smallBold" style={{ fontSize: 16 }}>
-          {MESES_LONGOS[mes.mes]} {mes.ano}
+          {capitalizar(MESES_LONGOS[mes.mes])} de {mes.ano}
         </ThemedText>
-        <Pressable onPress={() => mudarMes(1)} accessibilityLabel="Próximo mês" hitSlop={12} style={styles.seta}>
-          <ThemedText type="smallBold" style={{ color: t.accent, fontSize: 20 }}>›</ThemedText>
+        <Pressable onPress={() => mudarMes(1)} accessibilityLabel="Próximo mês" hitSlop={12} style={[styles.seta, { backgroundColor: t.areia }]}>
+          <Icone nome="avancar" tamanho={18} />
         </Pressable>
       </View>
 
       <View style={styles.semana}>
         {DIAS_SEMANA_CURTOS.map((d, i) => (
-          <ThemedText key={i} type="small" themeColor="textSecondary" style={styles.celulaTexto}>
+          <ThemedText key={i} type="sobrelinha" themeColor="textSecondary" style={styles.celulaTexto}>
             {d}
           </ThemedText>
         ))}
@@ -76,18 +77,23 @@ export function CalendarioIntervalo({ ida, volta, aoMudar }: Props) {
               accessibilityRole="button"
               accessibilityState={{ selected: ehPonta || noMeio }}
               accessibilityLabel={`${numero} de ${MESES_LONGOS[mes.mes]}`}
-              style={[
-                styles.celula,
-                noMeio && { backgroundColor: t.backgroundSelected },
-                dia === ida && volta && { backgroundColor: t.backgroundSelected, borderTopLeftRadius: Radius.pill, borderBottomLeftRadius: Radius.pill },
-                dia === volta && { backgroundColor: t.backgroundSelected, borderTopRightRadius: Radius.pill, borderBottomRightRadius: Radius.pill },
-              ]}>
+              style={styles.celula}>
+              {!!ida && !!volta && ida !== volta && (noMeio || ehPonta) && (
+                <View
+                  style={[
+                    styles.faixa,
+                    { backgroundColor: t.backgroundSelected },
+                    dia === ida && { left: '50%' },
+                    dia === volta && { right: '50%' },
+                  ]}
+                />
+              )}
               <View style={[styles.bolinha, ehPonta && { backgroundColor: t.accent }]}>
                 <ThemedText
                   type={dia === hoje || ehPonta ? 'smallBold' : 'small'}
                   style={[
-                    { fontSize: 15 },
-                    ehPonta ? { color: t.onAccent } : dia === hoje ? { color: t.accent } : null,
+                    { fontSize: 14, lineHeight: 18 },
+                    ehPonta ? { color: t.onAccent } : dia === hoje ? { color: t.ferrugem } : null,
                   ]}>
                   {numero}
                 </ThemedText>
@@ -101,12 +107,13 @@ export function CalendarioIntervalo({ ida, volta, aoMudar }: Props) {
 }
 
 const styles = StyleSheet.create({
-  caixa: { gap: Spacing.two },
+  caixa: { gap: Spacing.two, borderWidth: 1, borderRadius: Radius.lg, padding: Spacing.three },
+  faixa: { position: 'absolute', top: 5, bottom: 5, left: 0, right: 0 },
   cabecalho: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  seta: { paddingHorizontal: Spacing.three, paddingVertical: Spacing.one },
+  seta: { width: 34, height: 34, borderRadius: Radius.sm, alignItems: 'center', justifyContent: 'center' },
   semana: { flexDirection: 'row' },
-  grade: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 4 },
+  grade: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 0 },
   celula: { width: `${100 / 7}%`, height: 44, alignItems: 'center', justifyContent: 'center' },
-  celulaTexto: { width: `${100 / 7}%`, textAlign: 'center' },
-  bolinha: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  celulaTexto: { width: `${100 / 7}%`, textAlign: 'center', letterSpacing: 0.5 },
+  bolinha: { width: 34, height: 34, borderRadius: Radius.sm, alignItems: 'center', justifyContent: 'center' },
 });

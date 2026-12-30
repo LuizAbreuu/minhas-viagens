@@ -4,12 +4,12 @@
  */
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { ICONE_TRECHO, IconeCaixa } from '@/components/icone';
 import { ThemedText } from '@/components/themed-text';
-import { Cartao, Rotulo } from '@/components/ui';
-import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { CartaoLista, Linha, TituloSecao } from '@/components/ui';
+import { Fonts, Spacing } from '@/constants/theme';
 import { diaRelativo, hospedagemDeHoje, proximosCompromissos, type Compromisso } from '@/lib/compromissos';
-import { TIPOS_TRECHO, rotuloPonta, type Hospedagem, type Trecho } from '@/lib/roteiro';
+import { rotuloPonta, tituloTrecho, type Hospedagem, type Trecho } from '@/lib/roteiro';
 
 type Props = {
   trechos: Trecho[];
@@ -26,30 +26,37 @@ export function ProximosCompromissos({ trechos, hospedagens, emViagem, aoTocar }
     <>
       {atual && (
         <View style={styles.secao}>
-          <Rotulo>Hospedagem de hoje</Rotulo>
-          <Item rotulo={`Hospedagem de hoje: ${atual.nome}`} aoTocar={aoTocar}>
-            <ThemedText type="smallBold" style={styles.titulo}>
-              {atual.nome}
-            </ThemedText>
-            {atual.endereco ? (
-              <ThemedText type="small" themeColor="textSecondary" selectable>
-                {atual.endereco}
-              </ThemedText>
-            ) : null}
-            <ThemedText type="small" themeColor="textSecondary">
-              Check-out {diaRelativo(atual.checkout)}
-            </ThemedText>
-            <Reserva codigo={atual.codigo_reserva} />
-          </Item>
+          <TituloSecao>Hospedagem de hoje</TituloSecao>
+          <CartaoLista>
+            <Linha
+              inicio={<IconeCaixa nome="local" fundo="pessego" />}
+              titulo={atual.nome}
+              detalhe={[atual.endereco, `Check-out ${diaRelativo(atual.checkout)}`].filter(Boolean).join('\n')}
+              accessibilityHint="Abre a viagem"
+              onPress={aoTocar}>
+              <Reserva codigo={atual.codigo_reserva} />
+            </Linha>
+          </CartaoLista>
         </View>
       )}
 
       {proximos.length > 0 && (
         <View style={styles.secao}>
-          <Rotulo>Próximos compromissos</Rotulo>
-          {proximos.map((c) => (
-            <ItemCompromisso key={c.chave} compromisso={c} aoTocar={aoTocar} />
-          ))}
+          <TituloSecao
+            detalhe={
+              <Pressable onPress={aoTocar} accessibilityRole="button" hitSlop={14}>
+                <ThemedText type="small" style={{ fontFamily: Fonts.forte }}>
+                  Ver roteiro
+                </ThemedText>
+              </Pressable>
+            }>
+            Próximos compromissos
+          </TituloSecao>
+          <CartaoLista>
+            {proximos.map((c) => (
+              <ItemCompromisso key={c.chave} compromisso={c} aoTocar={aoTocar} />
+            ))}
+          </CartaoLista>
         </View>
       )}
     </>
@@ -57,48 +64,39 @@ export function ProximosCompromissos({ trechos, hospedagens, emViagem, aoTocar }
 }
 
 function ItemCompromisso({ compromisso: c, aoTocar }: { compromisso: Compromisso; aoTocar: () => void }) {
-  const t = useTheme();
-  const quando = diaRelativo(c.dia) + (c.hora ? ` às ${c.hora}` : '');
-  let tipo: string;
-  let titulo: string;
-  let codigo: string | null;
+  const quando = [diaRelativo(c.dia), c.hora];
 
   if (c.tipo === 'trecho') {
     const tr = c.trecho;
     const empresa = [tr.companhia, tr.numero].filter(Boolean).join(' ');
-    tipo = [TIPOS_TRECHO.find((x) => x.valor === tr.tipo)?.rotulo, empresa].filter(Boolean).join(' · ');
-    titulo = `${rotuloPonta(tr.origem, tr.origem_terminal)} → ${rotuloPonta(tr.destino, tr.destino_terminal)}`;
-    codigo = tr.codigo_reserva;
-  } else {
-    tipo = c.tipo === 'checkin' ? 'Check-in' : 'Check-out';
-    titulo = c.hospedagem.nome;
-    codigo = c.tipo === 'checkin' ? c.hospedagem.codigo_reserva : null;
+    return (
+      <Linha
+        inicio={<IconeCaixa nome={ICONE_TRECHO[tr.tipo]} />}
+        titulo={tituloTrecho(tr)}
+        detalhe={[
+          ...quando,
+          `${rotuloPonta(tr.origem, tr.origem_terminal)} → ${rotuloPonta(tr.destino, tr.destino_terminal)}`,
+          empresa,
+        ]
+          .filter(Boolean)
+          .join(' · ')}
+        accessibilityHint="Abre a viagem"
+        onPress={aoTocar}>
+        <Reserva codigo={tr.codigo_reserva} />
+      </Linha>
+    );
   }
 
+  const entrada = c.tipo === 'checkin';
   return (
-    <Item rotulo={`${tipo}, ${titulo}, ${quando}`} aoTocar={aoTocar}>
-      <ThemedText type="small" style={{ color: t.accent }}>
-        {tipo}
-      </ThemedText>
-      <ThemedText type="smallBold" style={styles.titulo}>
-        {titulo}
-      </ThemedText>
-      <ThemedText>{quando}</ThemedText>
-      <Reserva codigo={codigo} />
-    </Item>
-  );
-}
-
-function Item({ rotulo, aoTocar, children }: { rotulo: string; aoTocar: () => void; children: React.ReactNode }) {
-  return (
-    <Pressable
-      onPress={aoTocar}
-      accessibilityRole="button"
-      accessibilityLabel={rotulo}
+    <Linha
+      inicio={<IconeCaixa nome="local" fundo="pessego" />}
+      titulo={entrada ? 'Check-in na hospedagem' : 'Check-out da hospedagem'}
+      detalhe={[...quando, c.hospedagem.nome].filter(Boolean).join(' · ')}
       accessibilityHint="Abre a viagem"
-      style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
-      <Cartao>{children}</Cartao>
-    </Pressable>
+      onPress={aoTocar}>
+      <Reserva codigo={entrada ? c.hospedagem.codigo_reserva : null} />
+    </Linha>
   );
 }
 
@@ -107,7 +105,7 @@ function Reserva({ codigo }: { codigo: string | null }) {
   return (
     <ThemedText type="small" themeColor="textSecondary">
       Reserva{' '}
-      <ThemedText type="smallBold" selectable>
+      <ThemedText type="small" selectable style={{ fontFamily: Fonts.forte }}>
         {codigo}
       </ThemedText>
     </ThemedText>
@@ -116,5 +114,4 @@ function Reserva({ codigo }: { codigo: string | null }) {
 
 const styles = StyleSheet.create({
   secao: { gap: Spacing.two },
-  titulo: { fontSize: 17 },
 });

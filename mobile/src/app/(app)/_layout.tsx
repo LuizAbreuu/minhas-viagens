@@ -1,14 +1,17 @@
 import { Stack, useRouter } from 'expo-router';
 import { useEffect } from 'react';
 
+import { Fonts } from '@/constants/theme';
 import { useSessao } from '@/ctx/sessao';
 import { pegarConvitePendente } from '@/lib/convites';
+import { useTheme } from '@/hooks/use-theme';
 import { ouvirNotificacoes, registrarAparelho } from '@/lib/notificacoes';
 
 // Link direto para uma tela (ex.: convite -> viagem) deixa as abas embaixo
 export const unstable_settings = { anchor: '(tabs)' };
 
 export default function AppLayout() {
+  const t = useTheme();
   const router = useRouter();
   const { perfil } = useSessao();
   const perfilCompleto = !!perfil?.nome?.trim();
@@ -28,7 +31,14 @@ export default function AppLayout() {
   }, [perfilCompleto, router]);
 
   return (
-    <Stack screenOptions={{ headerBackButtonDisplayMode: 'minimal' }}>
+    <Stack 
+      screenOptions={{
+        headerBackButtonDisplayMode: 'minimal',
+        headerShadowVisible: false,
+        headerTitleAlign: 'center',
+        headerTintColor: t.text,
+        headerTitleStyle: { fontFamily: Fonts.forte, fontSize: 15 },
+      }}>
       <Stack.Protected guard={perfilCompleto}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="nova-viagem" options={{ presentation: 'modal', title: 'Nova viagem' }} />

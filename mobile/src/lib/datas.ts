@@ -8,7 +8,8 @@ export const MESES_LONGOS = [
   'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
   'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
 ];
-export const DIAS_SEMANA_CURTOS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
+/** Semana começando na segunda, como no calendário do app. */
+export const DIAS_SEMANA_CURTOS = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'];
 
 export type DataISO = string; // 'AAAA-MM-DD'
 
@@ -38,17 +39,17 @@ function partes(s: DataISO): [number, number, number] {
   return [a, m - 1, d];
 }
 
-/** "01 a 07 dez" · "28 nov a 03 dez" · "28 dez 2026 a 03 jan 2027" */
+/** "1–7 dez" · "28 nov – 3 dez" · "28 dez 2026 – 3 jan 2027" · "4 dez" (mesmo dia) */
 export function intervalo(ida: DataISO, volta: DataISO): string {
   const [a1, m1, d1] = partes(ida);
   const [a2, m2, d2] = partes(volta);
   const anoAtual = new Date().getFullYear();
-  const dd = (n: number) => String(n).padStart(2, '0');
   const mostrarAno = a1 !== a2 || a1 !== anoAtual;
   const sufixo = (a: number) => (mostrarAno ? ` ${a}` : '');
-  if (a1 === a2 && m1 === m2) return `${dd(d1)} a ${dd(d2)} ${MESES[m1]}${sufixo(a1)}`;
-  if (a1 === a2) return `${dd(d1)} ${MESES[m1]} a ${dd(d2)} ${MESES[m2]}${sufixo(a1)}`;
-  return `${dd(d1)} ${MESES[m1]} ${a1} a ${dd(d2)} ${MESES[m2]} ${a2}`;
+  if (ida === volta) return `${d1} ${MESES[m1]}${sufixo(a1)}`;
+  if (a1 === a2 && m1 === m2) return `${d1}–${d2} ${MESES[m1]}${sufixo(a1)}`;
+  if (a1 === a2) return `${d1} ${MESES[m1]} – ${d2} ${MESES[m2]}${sufixo(a1)}`;
+  return `${d1} ${MESES[m1]} ${a1} – ${d2} ${MESES[m2]} ${a2}`;
 }
 
 const DIAS_SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
@@ -93,6 +94,18 @@ export function dataBR(s: DataISO): string {
 export function mesAno(s: DataISO): string {
   const [a, m] = partes(s);
   return `${MESES[m]} ${a}`;
+}
+
+/** "7 noites" · "1 noite" · "bate e volta" */
+export function rotuloNoites(ida: DataISO, volta: DataISO): string {
+  const n = noites(ida, volta);
+  if (n === 0) return 'bate e volta';
+  return `${n} ${n === 1 ? 'noite' : 'noites'}`;
+}
+
+/** Primeira letra maiúscula: "faltam 12 dias" → "Faltam 12 dias" */
+export function capitalizar(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
 export function noites(ida: DataISO, volta: DataISO): number {
