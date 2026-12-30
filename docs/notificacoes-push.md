@@ -35,7 +35,12 @@ npx eas-cli@latest init
 
 1. Em console.firebase.google.com, crie um projeto (o Analytics é dispensável).
 2. Adicione um app **Android** com o pacote `br.com.minhasviagens.app`.
-3. Baixe o `google-services.json` e salve em `mobile/google-services.json`. Ele pode ir para o git: só tem identificadores públicos.
+3. Baixe o `google-services.json` e salve em `mobile/google-services.json`. Ele fica fora do git; para o build na nuvem, envie-o ao EAS uma vez (em `mobile/`):
+
+   ```powershell
+   npx eas-cli@latest env:set --name GOOGLE_SERVICES_JSON --type file --value ./google-services.json --visibility secret --environment preview --environment development
+   ```
+
 4. Em Configurações do projeto → Contas de serviço, clique em **Gerar nova chave privada**. Esse arquivo é **secreto**: guarde fora da pasta do projeto.
 
 ### 3. Chave do Firebase no Expo
